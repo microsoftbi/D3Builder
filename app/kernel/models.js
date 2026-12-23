@@ -1137,3 +1137,1539 @@ export function buildOfficeBlock(params = {}) {
 
   return g;
 }
+
+/* ============================================================
+ * 烟囱（参数化）：锥形混凝土套筒 + 红白航标条带 + 顶部内衬 + 航标灯
+ * params: { height(Y), baseRadius, topRadius, shellColor, bandColor }
+ * 原点 = 烟囱底中心，地面 y = 0
+ * ============================================================ */
+export function buildChimney(params = {}) {
+  const H = Math.min(600, Math.max(20, params.height ?? 180));
+  const r0 = Math.min(60, Math.max(2, params.baseRadius ?? 9));
+  const r1 = Math.min(30, Math.max(1, params.topRadius ?? 3.2));
+  const shellColor = params.shellColor ?? '#d9d5cc';
+  const bandColor = params.bandColor ?? '#c1493f';
+  const g = new THREE.Group();
+  g.name = '烟囱';
+
+  const pad = buildBasePad({ width: r0 * 4 + 6, depth: r0 * 4 + 6, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r0 + 1.4, r0 + 2.0, 2.6, 36), std('#a9a8a2', { roughness: 0.92 }));
+  base.position.y = 1.3;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const bands = 8;
+  const y0 = 2.6;
+  const hBody = H - y0;
+  for (let i = 0; i < bands; i++) {
+    const t0 = i / bands, t1 = (i + 1) / bands;
+    const ra = r0 + (r1 - r0) * t0;
+    const rb = r0 + (r1 - r0) * t1;
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(rb, ra, hBody / bands, 40, 1, true),
+      std(i % 2 === 0 ? shellColor : bandColor, { roughness: 0.82, side: THREE.DoubleSide })
+    );
+    seg.position.y = y0 + hBody * (t0 + t1) / 2;
+    seg.castShadow = true;
+    seg.receiveShadow = true;
+    g.add(seg);
+  }
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.35, r1 + 0.35, 0.6, 40), std('#9c9a95', { roughness: 0.85 }));
+  rim.position.y = H - 0.3;
+  g.add(rim);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 0.82, r1 * 0.82, 0.4, 32), std('#2f3134', { roughness: 0.95 }));
+  inner.position.y = H - 0.05;
+  g.add(inner);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.35, r1 * 0.16), 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  beacon.position.set(r1 * 0.9, H + 0.15, 0);
+  g.add(beacon);
+  return g;
+}
+
+/* ============================================================
+ * 脱硫吸收塔（参数化）：圆柱钢塔 + 顶部环梁 + 检修平台环 + 侧向进口烟道 + 爬梯
+ * params: { diameter, height(Y), bodyColor, accentColor }
+ * ============================================================ */
+export function buildAbsorberTower(params = {}) {
+  const D = Math.min(60, Math.max(4, params.diameter ?? 14));
+  const H = Math.min(120, Math.max(10, params.height ?? 38));
+  const bodyColor = params.bodyColor ?? '#dfe2e4';
+  const accentColor = params.accentColor ?? '#3272b5';
+  const R = D / 2;
+  const g = new THREE.Group();
+  g.name = '脱硫吸收塔';
+
+  const pad = buildBasePad({ width: D * 2.6 + 6, depth: D * 2.6 + 6, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.8, R + 1.1, 2.4, 36), std('#a3a6a8', { roughness: 0.92 }));
+  base.position.y = 1.2;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const bodyH = H - 2.4;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, bodyH, 36), std(bodyColor, { roughness: 0.72, metalness: 0.12 }));
+  body.position.y = 2.4 + bodyH / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  addEdges(body, 35, 0x3a4047, 0.4);
+  g.add(body);
+
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.5, R + 0.5, 1.1, 36), std(accentColor, { roughness: 0.6, metalness: 0.15 }));
+  rim.position.y = H - 0.55;
+  rim.castShadow = true;
+  g.add(rim);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.8, R * 0.8, 0.35, 32), std('#3f444a', { roughness: 0.9 }));
+  cap.position.y = H + 0.15;
+  g.add(cap);
+
+  for (const f of [0.42, 0.7, 0.88]) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.35, R + 0.35, 0.45, 36), std(f === 0.88 ? accentColor : '#a9adb1', { roughness: 0.8 }));
+    ring.position.y = 2.4 + bodyH * f;
+    g.add(ring);
+  }
+
+  // 侧向进口烟道（由烟气净化区接入）
+  const duct = new THREE.Mesh(new THREE.BoxGeometry(R * 0.8, bodyH * 0.28, R * 0.8), std(accentColor, { roughness: 0.7 }));
+  duct.position.set(-(R + R * 0.36), 2.4 + bodyH * 0.2, 0);
+  duct.castShadow = true;
+  addEdges(duct, 30, 0x2a333d, 0.45);
+  g.add(duct);
+
+  // 爬梯
+  const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.4, bodyH, 0.22), std('#8f9499', { roughness: 0.8 }));
+  ladder.position.set(0, 2.4 + bodyH / 2, R + 0.22);
+  g.add(ladder);
+  return g;
+}
+
+/* ============================================================
+ * 烟气净化区（参数化）：除尘器本体 + 顶部烟道 + 引风机房
+ * params: { width(X), depth(Z), height(Y), bodyColor, accentColor }
+ * ============================================================ */
+export function buildFlueGasUnit(params = {}) {
+  const W = Math.min(200, Math.max(10, params.width ?? 36));
+  const D = Math.min(120, Math.max(8, params.depth ?? 18));
+  const H = Math.min(60, Math.max(6, params.height ?? 16));
+  const bodyColor = params.bodyColor ?? '#cfd4d9';
+  const accentColor = params.accentColor ?? '#3a6ea5';
+  const g = new THREE.Group();
+  g.name = '烟气净化区';
+
+  const pad = buildBasePad({ width: W + 12, depth: D + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.2;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, plinthH, D + 0.6), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const baysX = Math.max(2, Math.round(W / 6));
+  const rows = Math.max(1, Math.round(H / 6));
+  const wallLong = texMat({ preset: 'boilerFacade', bg: bodyColor, rows, repeat: [Math.max(1, Math.round(D / 6)), 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: bodyColor, rows, repeat: [baysX, 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const main = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  main.position.y = plinthH + H / 2;
+  main.castShadow = true;
+  main.receiveShadow = true;
+  addEdges(main, 30, 0x353a42, 0.45);
+  g.add(main);
+
+  const topY = plinthH + H;
+  const bandH = Math.max(0.6, H * 0.06);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, bandH, D + 0.5), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.y = topY - bandH / 2;
+  g.add(band);
+
+  // 顶部出口烟道（接向脱硫吸收塔）
+  const duct = new THREE.Mesh(new THREE.BoxGeometry(W * 0.55, H * 0.16, D * 0.3), std('#c6cacf', { roughness: 0.8 }));
+  duct.position.set(W * 0.1, topY + H * 0.08, 0);
+  duct.castShadow = true;
+  addEdges(duct, 30, 0x3a4047, 0.45);
+  g.add(duct);
+  const outlet = new THREE.Mesh(new THREE.BoxGeometry(W * 0.1, H * 0.18, D * 0.3), std(accentColor, { roughness: 0.7 }));
+  outlet.position.set(W * 0.42, topY + H * 0.09, 0);
+  g.add(outlet);
+  // 进口烟道（接自锅炉房）
+  const inlet = new THREE.Mesh(new THREE.BoxGeometry(W * 0.12, H * 0.2, D * 0.36), std('#b9bec3', { roughness: 0.82 }));
+  inlet.position.set(-W * 0.56, plinthH + H * 0.74, 0);
+  inlet.castShadow = true;
+  addEdges(inlet, 30, 0x3a4047, 0.45);
+  g.add(inlet);
+  // 引风机房（顶部小体量）
+  const fan = new THREE.Mesh(new THREE.BoxGeometry(W * 0.14, H * 0.24, D * 0.26), std('#aab0b5', { roughness: 0.85 }));
+  fan.position.set(-W * 0.3, topY + H * 0.12, 0);
+  fan.castShadow = true;
+  addEdges(fan, 30, 0x3a4047, 0.45);
+  g.add(fan);
+  return g;
+}
+
+/* ============================================================
+ * 主厂房（参数化）：汽机房（前低）+ 锅炉房（后高）双体量，金属板立面 + 蓝色檐口饰带 + 卷帘门
+ * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildMainPowerHouse(params = {}) {
+  const W = Math.min(300, Math.max(15, params.width ?? 70));
+  const D = Math.min(200, Math.max(10, params.depth ?? 40));
+  const H = Math.min(200, Math.max(12, params.height ?? 48));
+  const wallColor = params.wallColor ?? '#e8eaec';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '主厂房';
+
+  const pad = buildBasePad({ width: W + 16, depth: D + 16, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.4;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 1, plinthH, D + 1), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const addMass = (w, h, d, x, z, name) => {
+    const rows = Math.max(2, Math.round(h / 7));
+    const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(2, Math.round(d / 8)), 1] }, { roughness: 0.82 });
+    const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(2, Math.round(w / 8)), 1] }, { roughness: 0.82 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+    mesh.name = name;
+    mesh.position.set(x, plinthH + h / 2, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    addEdges(mesh, 30, 0x353a42, 0.45);
+    g.add(mesh);
+    const bandH = Math.max(0.7, h * 0.05);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, bandH, d + 0.6), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+    band.position.set(x, plinthH + h - bandH / 2, z);
+    band.castShadow = true;
+    g.add(band);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.9, Math.max(0.35, h * 0.02), d + 0.9), std('#a7abb0', { roughness: 0.9 }));
+    cap.position.set(x, plinthH + h + Math.max(0.18, h * 0.01), z);
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    addEdges(cap, 30, 0x3a3f46, 0.4);
+    g.add(cap);
+  };
+
+  const Dt = D * 0.55, Db = D * 0.45;
+  const Ht = H * 0.68;
+  addMass(W, Ht, Dt, 0, D / 2 - Dt / 2, '汽机房');
+  addMass(W * 0.8, H, Db, 0, -D / 2 + Db / 2, '锅炉房');
+
+  // 汽机房正面卷帘门（固定高 8 m）
+  const doorW = Math.max(6, W * 0.14);
+  const doorH = Math.min(8, Ht * 0.5);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.32), std('#59636e', { roughness: 0.7, metalness: 0.15 }));
+  door.position.set(W * 0.18, plinthH + doorH / 2, D / 2 + 0.14);
+  door.castShadow = true;
+  addEdges(door, 30, 0x2c333c, 0.5);
+  g.add(door);
+  return g;
+}
+
+/* ============================================================
+ * 输煤栈桥（参数化）：斜向封闭带式输送廊道 + 支架排架 + 端部转运头
+ * params: { length(水平长度 X), riseHeight(落差高度 Y), galleryWidth, bodyColor, accentColor }
+ * 原点 = 栈桥水平投影中心地面
+ * ============================================================ */
+export function buildConveyorGallery(params = {}) {
+  const L = Math.min(500, Math.max(10, params.length ?? 80));
+  const rise = Math.min(120, Math.max(0, params.riseHeight ?? 28));
+  const gw = Math.min(12, Math.max(2, params.galleryWidth ?? 5));
+  const bodyColor = params.bodyColor ?? '#e9ebed';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '输煤栈桥';
+
+  const pad = buildBasePad({ width: L + 14, depth: gw + 16, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const H0 = 1.4;           // 低端廊道底面离地高度
+  const gh = gw * 0.72;     // 廊道断面高度
+  const len = Math.hypot(L, rise);
+  const theta = Math.atan2(rise, L);
+  const bodyM = std(bodyColor, { roughness: 0.82 });
+  const topM = std(accentColor, { roughness: 0.65, metalness: 0.12 });
+  const tunnel = new THREE.Mesh(new THREE.BoxGeometry(len, gh, gw), [bodyM, bodyM, topM, bodyM, bodyM, bodyM]);
+  tunnel.name = '输煤廊道';
+  tunnel.position.set(0, H0 + gh / 2 + rise / 2, 0);
+  tunnel.rotation.z = theta;
+  tunnel.castShadow = true;
+  tunnel.receiveShadow = true;
+  addEdges(tunnel, 30, 0x353a42, 0.45);
+  g.add(tunnel);
+
+  // 端部转运头（低端落地 + 高端衔接）
+  const lowHeadH = H0 + gh + 0.6;
+  const lowHead = new THREE.Mesh(new THREE.BoxGeometry(gw * 1.15, lowHeadH, gw * 1.15), std(accentColor, { roughness: 0.7 }));
+  lowHead.position.set(-L / 2, lowHeadH / 2, 0);
+  lowHead.castShadow = true;
+  addEdges(lowHead, 30, 0x2a333d, 0.45);
+  g.add(lowHead);
+  const highHead = new THREE.Mesh(new THREE.BoxGeometry(gw * 1.15, gh * 1.25, gw * 1.15), std(accentColor, { roughness: 0.7 }));
+  highHead.position.set(L / 2, H0 + gh / 2 + rise, 0);
+  highHead.castShadow = true;
+  addEdges(highHead, 30, 0x2a333d, 0.45);
+  g.add(highHead);
+
+  // 支架排架
+  const n = Math.max(2, Math.round(L / 32));
+  const colM = std('#9a9da0', { roughness: 0.9 });
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = -L / 2 + t * L;
+    const yUnder = H0 + rise * t;
+    const colH = Math.max(0.8, yUnder - 0.25);
+    for (const sz of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, colH, 0.55), colM);
+      col.position.set(x, colH / 2, sz * (gw / 2 - 0.45));
+      col.castShadow = true;
+      g.add(col);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, gw - 0.4), colM);
+    beam.position.set(x, colH + 0.21, 0);
+    g.add(beam);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 转运站（参数化）：方形转运塔楼 + 金属板立面 + 蓝色饰带 + 平屋面
+ * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildTransferStation(params = {}) {
+  const W = Math.min(60, Math.max(4, params.width ?? 10));
+  const D = Math.min(60, Math.max(4, params.depth ?? 10));
+  const H = Math.min(80, Math.max(6, params.height ?? 22));
+  const wallColor = params.wallColor ?? '#e9eaec';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '转运站';
+
+  const pad = buildBasePad({ width: W + 12, depth: D + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.0;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, plinthH, D + 0.4), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const rows = Math.max(1, Math.round(H / 6));
+  const baysX = Math.max(1, Math.round(W / 5));
+  const baysZ = Math.max(1, Math.round(D / 5));
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [baysZ, 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [baysX, 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const main = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  main.position.y = plinthH + H / 2;
+  main.castShadow = true;
+  main.receiveShadow = true;
+  addEdges(main, 30, 0x353a42, 0.45);
+  g.add(main);
+
+  const bandH = Math.max(0.6, H * 0.06);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, bandH, D + 0.5), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.y = plinthH + H - bandH / 2;
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.9, Math.max(0.32, H * 0.025), D + 0.9), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.y = plinthH + H + Math.max(0.16, H * 0.0125);
+  roofCap.castShadow = true;
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+
+  // 转角钢梯塔（蓝色竖条）
+  const tw = Math.min(W, D) * 0.24;
+  const stair = new THREE.Mesh(new THREE.BoxGeometry(tw, H * 0.92, tw), std(accentColor, { roughness: 0.68, metalness: 0.1 }));
+  stair.position.set(-W / 2 + tw / 2, plinthH + H * 0.46, D / 2 + 0.02);
+  stair.castShadow = true;
+  addEdges(stair, 30, 0x2a333d, 0.45);
+  g.add(stair);
+  return g;
+}
+
+/* ============================================================
+ * 升压站（参数化）：围墙场地 + 主变压器阵列 + 构架龙门 + 母线 + 控制楼
+ * params: { width(X), depth(Z), height(构架高度 Y), equipmentColor, frameColor }
+ * ============================================================ */
+export function buildSubstation(params = {}) {
+  const W = Math.min(200, Math.max(15, params.width ?? 60));
+  const D = Math.min(150, Math.max(10, params.depth ?? 40));
+  const H = Math.min(40, Math.max(6, params.height ?? 16));
+  const eqColor = params.equipmentColor ?? '#8a9096';
+  const frameColor = params.frameColor ?? '#a2a7ac';
+  const g = new THREE.Group();
+  g.name = '升压站';
+
+  // 碎石场地
+  const yard = new THREE.Mesh(new THREE.BoxGeometry(W, 0.3, D), std('#b3b5b6', { roughness: 0.95 }));
+  yard.position.y = -0.15;
+  yard.receiveShadow = true;
+  addEdges(yard, 30, 0x55585b, 0.4);
+  g.add(yard);
+
+  // 围栏矮墙
+  const wallH = 1.6, wallT = 0.35;
+  const fenceM = std('#8d9094', { roughness: 0.9 });
+  const fence = [
+    [W, wallT, 0, D / 2 - wallT / 2], [W, wallT, 0, -D / 2 + wallT / 2],
+    [wallT, D, -W / 2 + wallT / 2, 0], [wallT, D, W / 2 - wallT / 2, 0],
+  ];
+  for (const [fw, fd, fx, fz] of fence) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(fw, wallH, fd), fenceM);
+    m.position.set(fx, wallH / 2, fz);
+    m.castShadow = true;
+    g.add(m);
+  }
+
+  // 主变压器阵列（前部，沿 X 排列）
+  const eqM = std(eqColor, { roughness: 0.75, metalness: 0.15 });
+  const bushingM = std('#c9ccce', { roughness: 0.6 });
+  const tW = 5.2, tH = 4.2, tD = 3.8;
+  const txCount = 3;
+  for (let i = 0; i < txCount; i++) {
+    const x = (i - (txCount - 1) / 2) * W * 0.28;
+    const z = D * 0.16;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(tW, tH, tD), eqM);
+    body.position.set(x, tH / 2, z);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    addEdges(body, 30, 0x3a3f46, 0.45);
+    g.add(body);
+    // 顶部套管
+    for (let k = -1; k <= 1; k++) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.8, 10), bushingM);
+      b.position.set(x + k * 1.4, tH + 0.9, z);
+      g.add(b);
+    }
+    // 储油柜
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, tW * 0.7, 14), eqM);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.set(x, tH + 0.4, z - tD / 2 - 0.35);
+    g.add(tank);
+  }
+
+  // 构架龙门（后部，沿 X 三榀，横梁沿 Z 方向）
+  const frameM = std(frameColor, { roughness: 0.7, metalness: 0.2 });
+  const colS = 0.5;
+  const zA = -D * 0.3, zB = D * 0.02;
+  const gantryXs = [-W * 0.3, 0, W * 0.3];
+  for (const gx of gantryXs) {
+    for (const gz of [zA, zB]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(colS, H, colS), frameM);
+      col.position.set(gx, H / 2, gz);
+      col.castShadow = true;
+      g.add(col);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.4, 8), std('#dfe1e3', { roughness: 0.5 }));
+      rod.position.set(gx, H + 1.2, gz);
+      g.add(rod);
+    }
+    for (const gy of [H - 0.3, H * 0.72]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, Math.abs(zB - zA)), frameM);
+      beam.position.set(gx, gy, (zA + zB) / 2);
+      beam.castShadow = true;
+      g.add(beam);
+    }
+  }
+  // 母线（沿 X 贯通）
+  for (const gy of [H * 0.66, H * 0.54]) {
+    for (const gz of [zA + 1.5, zA + 4.5, zA + 7.5]) {
+      if (gz > zB) continue;
+      const bus = new THREE.Mesh(new THREE.BoxGeometry(W * 0.72, 0.2, 0.2), std('#c37b3a', { roughness: 0.6 }));
+      bus.position.set(0, gy, gz);
+      g.add(bus);
+    }
+  }
+
+  // 控制楼（左后角）
+  const bw = Math.min(14, W * 0.22), bd = Math.min(8, D * 0.24), bh = Math.max(4, Math.min(7, H * 0.42));
+  const building = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), std('#eef0f1', { roughness: 0.86 }));
+  building.position.set(-W / 2 + bw / 2 + 2, bh / 2 + 0.15, -D / 2 + bd / 2 + 2);
+  building.castShadow = true;
+  addEdges(building, 30, 0x3a3f47, 0.45);
+  g.add(building);
+  const bband = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.6, bd + 0.4), std('#2c5fa5', { roughness: 0.65 }));
+  bband.position.set(building.position.x, bh + 0.15 - 0.3, building.position.z);
+  g.add(bband);
+  return g;
+}
+
+/* ============================================================
+ * 热网首站（参数化）：主车间 + 室外热网加热器/缓冲罐 + 出口集箱管道
+ * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildHeatingStation(params = {}) {
+  const W = Math.min(200, Math.max(10, params.width ?? 42));
+  const D = Math.min(120, Math.max(8, params.depth ?? 22));
+  const H = Math.min(60, Math.max(6, params.height ?? 16));
+  const wallColor = params.wallColor ?? '#e9eaec';
+  const accentColor = params.accentColor ?? '#c9523a';
+  const g = new THREE.Group();
+  g.name = '热网首站';
+
+  const pad = buildBasePad({ width: W + 12, depth: D + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.1;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, plinthH, D + 0.5), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  // 主车间（偏左）
+  const hw = W * 0.66, hd = D;
+  const sx = -W * 0.5 + hw / 2;
+  const rows = Math.max(1, Math.round(H / 6));
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(1, Math.round(hd / 6)), 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(1, Math.round(hw / 6)), 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(hw, H, hd), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  hall.name = '首站车间';
+  hall.position.set(sx, plinthH + H / 2, 0);
+  hall.castShadow = true;
+  hall.receiveShadow = true;
+  addEdges(hall, 30, 0x353a42, 0.45);
+  g.add(hall);
+  const bandH = Math.max(0.6, H * 0.055);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(hw + 0.5, bandH, hd + 0.5), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.set(sx, plinthH + H - bandH / 2, 0);
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(hw + 0.8, Math.max(0.3, H * 0.02), hd + 0.8), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.set(sx, plinthH + H + Math.max(0.15, H * 0.01), 0);
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+  // 卷帘门
+  const doorW = Math.max(3.2, hw * 0.2), doorH = Math.min(5, H * 0.45);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.3), std('#59636e', { roughness: 0.7, metalness: 0.15 }));
+  door.position.set(sx - hw * 0.18, plinthH + doorH / 2, D / 2 + 0.14);
+  addEdges(door, 30, 0x2c333c, 0.5);
+  door.castShadow = true;
+  g.add(door);
+
+  // 室外缓冲罐 2 座（右侧）
+  const rTank = Math.min(2.4, Math.max(1.2, W * 0.05));
+  const hTank = H * 0.82;
+  const tankM = std('#c5c9cc', { roughness: 0.65, metalness: 0.18 });
+  const ex = W * 0.5 - rTank - 0.5;
+  for (const sz of [-1, 1]) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(rTank, rTank, hTank, 28), tankM);
+    tank.position.set(ex, hTank / 2 + 0.1, sz * (D * 0.22));
+    tank.castShadow = true;
+    tank.receiveShadow = true;
+    addEdges(tank, 35, 0x3a4047, 0.4);
+    g.add(tank);
+    const capT = new THREE.Mesh(new THREE.SphereGeometry(rTank, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), tankM);
+    capT.position.set(ex, hTank + 0.1, sz * (D * 0.22));
+    g.add(capT);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(rTank + 0.08, rTank + 0.08, 0.5, 28), std(accentColor, { roughness: 0.6 }));
+    stripe.position.set(ex, hTank * 0.62, sz * (D * 0.22));
+    g.add(stripe);
+  }
+
+  // 出口集箱（热网供回水管道，沿 Z 向）
+  const pipeM = std('#d5d7d9', { roughness: 0.62, metalness: 0.22 });
+  for (const k of [0, 1]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, D * 0.9, 16), k === 0 ? pipeM : std(accentColor, { roughness: 0.62, metalness: 0.15 }));
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(ex + rTank + 1.1, 1.6 + k * 1.9, 0);
+    pipe.castShadow = true;
+    g.add(pipe);
+    for (const sz of [-1, 1]) {
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.35, pipe.position.y - 0.45, 0.35), std('#8f9499', { roughness: 0.85 }));
+      stand.position.set(pipe.position.x, (pipe.position.y - 0.45) / 2, sz * (D * 0.32));
+      g.add(stand);
+    }
+  }
+  return g;
+}
+
+/* ============================================================
+ * 蒸汽管廊（参数化）：低支架管廊 + 立柱排架 + 多根蒸汽/水管道
+ * params: { length(X), height(Y 管廊高度), rackWidth(Z), pipeColor, accentColor }
+ * ============================================================ */
+export function buildPipeRack(params = {}) {
+  const L = Math.min(500, Math.max(5, params.length ?? 60));
+  const H = Math.min(30, Math.max(2, params.height ?? 6));
+  const rw = Math.min(12, Math.max(1.5, params.rackWidth ?? 4));
+  const pipeColor = params.pipeColor ?? '#d5d7d9';
+  const accentColor = params.accentColor ?? '#c9523a';
+  const g = new THREE.Group();
+  g.name = '蒸汽管廊';
+
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(L + 4, 0.2, rw + 4), std('#9a9c9e', { roughness: 0.95 }));
+  strip.position.y = 0.1;
+  strip.receiveShadow = true;
+  addEdges(strip, 30, 0x4b4e52, 0.4);
+  g.add(strip);
+
+  const frameM = std('#8f9498', { roughness: 0.72, metalness: 0.2 });
+  const beamY = H - 0.45;
+  const n = Math.max(2, Math.round(L / 8));
+  for (let i = 0; i <= n; i++) {
+    const x = -L / 2 + L * (i / n);
+    for (const sz of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.32, beamY, 0.32), frameM);
+      col.position.set(x, beamY / 2, sz * (rw / 2 - 0.18));
+      col.castShadow = true;
+      g.add(col);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, rw), frameM);
+    beam.position.set(x, beamY + 0.16, 0);
+    g.add(beam);
+  }
+  for (const sz of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(L - 0.6, 0.3, 0.26), frameM);
+    rail.position.set(0, beamY + 0.15, sz * (rw / 2 - 0.3));
+    g.add(rail);
+  }
+
+  const pipeY = beamY + 0.55;
+  const pipes = [
+    { r: Math.min(0.6, rw * 0.16), z: rw * 0.24, m: std(pipeColor, { roughness: 0.6, metalness: 0.2 }) },
+    { r: Math.min(0.45, rw * 0.12), z: 0, m: std(accentColor, { roughness: 0.62, metalness: 0.15 }) },
+    { r: Math.min(0.32, rw * 0.09), z: -rw * 0.25, m: std('#7f9bb5', { roughness: 0.65, metalness: 0.15 }) },
+  ];
+  for (const p of pipes) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, L, 18), p.m);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(0, pipeY + p.r * 0.2, p.z);
+    pipe.castShadow = true;
+    g.add(pipe);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 空冷岛（参数化）：钢结构平台 + 板下轴流风机群 + 两侧换热管束墙 + 中间检修通道
+ * params: { width(X), depth(Z), height(Y), bodyColor, accentColor }
+ * ============================================================ */
+export function buildAirCooledIsland(params = {}) {
+  const W = Math.min(300, Math.max(10, params.width ?? 60));
+  const L = Math.min(150, Math.max(8, params.depth ?? 25));
+  const H = Math.min(60, Math.max(4, params.height ?? 18));
+  const bodyColor = params.bodyColor ?? '#cfd5da';
+  const accentColor = params.accentColor ?? '#3272b5';
+  const g = new THREE.Group();
+  g.name = '空冷岛';
+
+  const pad = buildBasePad({ width: W + 14, depth: L + 14, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const deckY = H * 0.42;
+  const colM = std('#8f9499', { roughness: 0.78, metalness: 0.18 });
+  const nX = Math.max(2, Math.round(W / 10));
+  const legZ = L / 2 - 2.4;
+  for (let i = 0; i <= nX; i++) {
+    const x = -W / 2 + 1.2 + (W - 2.4) * (i / nX);
+    for (const sz of [-1, 1]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.5, deckY - 0.4, 0.5), colM);
+      col.position.set(x, (deckY - 0.4) / 2, sz * legZ);
+      col.castShadow = true;
+      g.add(col);
+    }
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, legZ * 2), colM);
+    tie.position.set(x, deckY - 0.65, 0);
+    g.add(tie);
+  }
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.9, L), std('#aeb3b8', { roughness: 0.85 }));
+  deck.position.y = deckY;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  addEdges(deck, 30, 0x353a42, 0.45);
+  g.add(deck);
+
+  // 板下轴流风机群（2 排）
+  const nFan = Math.max(2, Math.round(W / 8));
+  const fanR = Math.min(2.4, L * 0.19, (W / nFan) * 0.34);
+  for (let i = 0; i < nFan; i++) {
+    const x = -W / 2 + (i + 0.5) * W / nFan;
+    for (const sz of [-1, 1]) {
+      const z = sz * L * 0.21;
+      const fan = new THREE.Mesh(new THREE.CylinderGeometry(fanR, fanR, 0.5, 24), std('#5c636b', { roughness: 0.85 }));
+      fan.position.set(x, deckY - 0.85, z);
+      g.add(fan);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(fanR + 0.25, fanR + 0.25, 0.35, 24), std('#7b8288', { roughness: 0.8 }));
+      rim.position.set(x, deckY - 0.95, z);
+      g.add(rim);
+    }
+  }
+
+  // 两侧换热管束墙
+  const bundleH = H - deckY;
+  for (const sz of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, bundleH, 0.9), std(bodyColor, { roughness: 0.72, metalness: 0.12 }));
+    wall.position.set(0, deckY + bundleH / 2, sz * (L / 2 - 0.95));
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    addEdges(wall, 30, 0x3a4047, 0.42);
+    g.add(wall);
+    const topBand = new THREE.Mesh(new THREE.BoxGeometry(W * 0.97, 0.5, 1.15), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+    topBand.position.set(0, H - 0.25, sz * (L / 2 - 0.95));
+    g.add(topBand);
+  }
+
+  // 中间检修通道与端部楼梯塔
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.45, 1.4), std('#aeb3b8', { roughness: 0.85 }));
+  walk.position.set(0, deckY + 0.9, 0);
+  g.add(walk);
+  const stair = new THREE.Mesh(new THREE.BoxGeometry(2.2, H * 0.92, Math.min(3.4, L * 0.3)), std(accentColor, { roughness: 0.68, metalness: 0.1 }));
+  stair.position.set(W / 2 - 1.2, H * 0.46, 0);
+  stair.castShadow = true;
+  addEdges(stair, 30, 0x2a333d, 0.45);
+  g.add(stair);
+  return g;
+}
+
+/* ============================================================
+ * 灰库（参数化）：锥底圆形筒仓 + 支腿 + 顶盖 + 环向饰带 + 爬梯
+ * params: { diameter, height(Y), bodyColor, accentColor }
+ * ============================================================ */
+export function buildAshSilo(params = {}) {
+  const D = Math.min(30, Math.max(3, params.diameter ?? 8));
+  const H = Math.min(80, Math.max(6, params.height ?? 24));
+  const bodyColor = params.bodyColor ?? '#d8dadd';
+  const accentColor = params.accentColor ?? '#3272b5';
+  const R = D / 2;
+  const g = new THREE.Group();
+  g.name = '灰库';
+
+  const pad = buildBasePad({ width: D * 2.6 + 6, depth: D * 2.6 + 6, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const legH = Math.min(4.5, H * 0.22);
+  const hopH = Math.min(3.2, H * 0.18);
+  const capH = Math.min(1.8, H * 0.1);
+  const bodyFrom = legH + hopH;
+  const bodyH = Math.max(0.8, H - bodyFrom - capH);
+
+  // 支腿
+  const legM = std('#8f9499', { roughness: 0.78, metalness: 0.18 });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, legH, 0.45), legM);
+    leg.position.set(Math.cos(a) * R * 0.82, legH / 2, Math.sin(a) * R * 0.82);
+    leg.castShadow = true;
+    g.add(leg);
+  }
+  // 锥形料斗
+  const hopper = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.28, hopH, 32), std(shadeHex(bodyColor, 0.85), { roughness: 0.8, metalness: 0.1 }));
+  hopper.position.y = legH + hopH / 2;
+  hopper.castShadow = true;
+  addEdges(hopper, 35, 0x3a4047, 0.4);
+  g.add(hopper);
+  // 仓体
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, bodyH, 36), std(bodyColor, { roughness: 0.68, metalness: 0.15 }));
+  body.position.y = bodyFrom + bodyH / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  addEdges(body, 35, 0x3a4047, 0.38);
+  g.add(body);
+  // 顶部锥盖 + 呼吸阀
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R, capH, 32), std(shadeHex(bodyColor, 1.06), { roughness: 0.72, metalness: 0.12 }));
+  cap.position.y = bodyFrom + bodyH + capH / 2;
+  cap.castShadow = true;
+  g.add(cap);
+  const vent = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.14, Math.max(0.5, capH * 0.5), 14), std('#6f767d', { roughness: 0.8 }));
+  vent.position.y = H + Math.max(0.25, capH * 0.25);
+  g.add(vent);
+  // 环向饰带
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.16, R + 0.16, Math.max(0.5, bodyH * 0.06), 36), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  rim.position.y = bodyFrom + bodyH - Math.max(0.25, bodyH * 0.03);
+  g.add(rim);
+  const mid = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.1, R + 0.1, Math.max(0.35, bodyH * 0.04), 36), std(accentColor, { roughness: 0.68 }));
+  mid.position.y = bodyFrom + bodyH * 0.45;
+  g.add(mid);
+  // 爬梯
+  const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.4, bodyH + hopH, 0.22), std('#8f9499', { roughness: 0.8 }));
+  ladder.position.set(0, legH + (bodyH + hopH) / 2, R + 0.2);
+  g.add(ladder);
+  return g;
+}
+
+/* ============================================================
+ * 化学水处理车间（参数化）：主车间 + 室外立式储罐群 + 管道集管
+ * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildWaterTreatment(params = {}) {
+  const W = Math.min(200, Math.max(10, params.width ?? 42));
+  const D = Math.min(120, Math.max(8, params.depth ?? 26));
+  const H = Math.min(50, Math.max(5, params.height ?? 12));
+  const wallColor = params.wallColor ?? '#eef0f1';
+  const accentColor = params.accentColor ?? '#3a78b5';
+  const g = new THREE.Group();
+  g.name = '化学水处理车间';
+
+  const pad = buildBasePad({ width: W + 12, depth: D + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.0;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, plinthH, D + 0.5), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const hw = W * 0.66;
+  const sx = -W / 2 + hw / 2;
+  const rows = Math.max(1, Math.round(H / 6));
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(1, Math.round(D / 6)), 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [Math.max(1, Math.round(hw / 6)), 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(hw, H, D), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  hall.name = '水处理车间';
+  hall.position.set(sx, plinthH + H / 2, 0);
+  hall.castShadow = true;
+  hall.receiveShadow = true;
+  addEdges(hall, 30, 0x353a42, 0.45);
+  g.add(hall);
+  const bandH = Math.max(0.55, H * 0.06);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(hw + 0.5, bandH, D + 0.5), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.set(sx, plinthH + H - bandH / 2, 0);
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(hw + 0.8, Math.max(0.28, H * 0.02), D + 0.8), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.set(sx, plinthH + H + Math.max(0.14, H * 0.01), 0);
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+  const doorW = Math.max(3.2, hw * 0.2), doorH = Math.min(4.5, H * 0.48);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.3), std('#59636e', { roughness: 0.7, metalness: 0.15 }));
+  door.position.set(sx - hw * 0.18, plinthH + doorH / 2, D / 2 + 0.14);
+  addEdges(door, 30, 0x2c333c, 0.5);
+  door.castShadow = true;
+  g.add(door);
+
+  // 室外立式储罐 3 座（右侧）
+  const rTank = Math.min(2.4, Math.max(1.1, W * 0.045));
+  const hTank = H * 0.78;
+  const tankM = std('#c8ccd0', { roughness: 0.65, metalness: 0.18 });
+  const zs = [-D * 0.26, D * 0.26];
+  const tx = W * 0.5 - rTank - 1.2;
+  for (const z of zs) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(rTank, rTank, hTank, 26), tankM);
+    tank.position.set(tx, hTank / 2 + 0.2, z);
+    tank.castShadow = true;
+    tank.receiveShadow = true;
+    addEdges(tank, 35, 0x3a4047, 0.4);
+    g.add(tank);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(rTank, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), tankM);
+    cap.position.set(tx, hTank + 0.2, z);
+    g.add(cap);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(rTank + 0.08, rTank + 0.08, 0.45, 26), std(accentColor, { roughness: 0.62 }));
+    stripe.position.set(tx, hTank * 0.62, z);
+    g.add(stripe);
+  }
+  // 中间小加药罐
+  const small = new THREE.Mesh(new THREE.CylinderGeometry(rTank * 0.6, rTank * 0.6, hTank * 0.6, 20), tankM);
+  small.position.set(tx, hTank * 0.3 + 0.2, 0);
+  small.castShadow = true;
+  g.add(small);
+  // 管廊集管（沿 Z 向）
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, D * 0.85, 14), std(accentColor, { roughness: 0.62, metalness: 0.15 }));
+  pipe.rotation.x = Math.PI / 2;
+  pipe.position.set(tx - rTank - 1.2, 1.4, 0);
+  pipe.castShadow = true;
+  g.add(pipe);
+  for (const z of zs) {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.0, 0.3), std('#8f9499', { roughness: 0.85 }));
+    stand.position.set(pipe.position.x, 0.5, z * 1.4);
+    g.add(stand);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 消防水池（参数化）：矩形混凝土水池（蓝水面）+ 池边消防泵房
+ * params: { width(X), depth(Z), wallHeight, wallColor, waterColor }
+ * ============================================================ */
+export function buildFireWaterPool(params = {}) {
+  const W = Math.min(200, Math.max(8, params.width ?? 30));
+  const L = Math.min(150, Math.max(6, params.depth ?? 20));
+  const WH = Math.min(8, Math.max(0.5, params.wallHeight ?? 2.2));
+  const wallColor = params.wallColor ?? '#b9bcbf';
+  const waterColor = params.waterColor ?? '#4a86a8';
+  const g = new THREE.Group();
+  g.name = '消防水池';
+
+  const pw = Math.min(10, Math.max(5, W * 0.3));
+  const pd = Math.min(7, Math.max(4, L * 0.32));
+  const ph = Math.max(3.6, WH * 2.0);
+  const totalZ = L + 1.2 + pd;
+
+  const pad = buildBasePad({ width: W + 12, depth: totalZ + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const basinZ = -(totalZ / 2) + L / 2;
+  const wallT = Math.min(0.5, Math.max(0.25, WH * 0.25));
+  const concrete = std(wallColor, { roughness: 0.92 });
+
+  const addWall = (w, h, d, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concrete);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    addEdges(m, 30, 0x4b4e52, 0.4);
+    g.add(m);
+  };
+  addWall(W, WH, wallT, 0, WH / 2, basinZ + L / 2 - wallT / 2);
+  addWall(W, WH, wallT, 0, WH / 2, basinZ - L / 2 + wallT / 2);
+  addWall(wallT, WH, L - wallT * 2, W / 2 - wallT / 2, WH / 2, basinZ);
+  addWall(wallT, WH, L - wallT * 2, -W / 2 + wallT / 2, WH / 2, basinZ);
+
+  const bottom = new THREE.Mesh(new THREE.BoxGeometry(W - wallT * 2, 0.2, L - wallT * 2), std(shadeHex(wallColor, 0.62), { roughness: 0.95 }));
+  bottom.position.set(0, 0.1, basinZ);
+  bottom.receiveShadow = true;
+  g.add(bottom);
+
+  const waterH = Math.max(0.15, WH - 0.45);
+  const water = new THREE.Mesh(
+    new THREE.BoxGeometry(W - wallT * 2 - 0.04, waterH, L - wallT * 2 - 0.04),
+    std(waterColor, { roughness: 0.16, metalness: 0.1 })
+  );
+  water.name = '水面';
+  water.position.set(0, 0.2 + waterH / 2, basinZ);
+  g.add(water);
+
+  // 池边消防泵房
+  const pz = basinZ + L / 2 + 1.2 + pd / 2;
+  const px = -W / 2 + pw / 2 + 0.8;
+  const pump = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), std('#eef0f1', { roughness: 0.86 }));
+  pump.name = '消防泵房';
+  pump.position.set(px, ph / 2, pz);
+  pump.castShadow = true;
+  pump.receiveShadow = true;
+  addEdges(pump, 30, 0x353a42, 0.45);
+  g.add(pump);
+  const pband = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.4, Math.max(0.45, ph * 0.1), pd + 0.4), std('#2c5fa5', { roughness: 0.65 }));
+  pband.position.set(px, ph - Math.max(0.225, ph * 0.05), pz);
+  g.add(pband);
+  const pdoor = new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.8, pw * 0.4), Math.min(2.6, ph * 0.65), 0.2), std('#59636e', { roughness: 0.7 }));
+  pdoor.position.set(px, Math.min(1.3, ph * 0.325), pz + pd / 2 + 0.1);
+  g.add(pdoor);
+  return g;
+}
+
+/* ============================================================
+ * 点火油罐区（参数化）：防火堤围堰 + 立式储油罐阵列
+ * params: { width(X), depth(Z), tankDiameter, tankHeight(Y), tanks, tankColor, accentColor }
+ * ============================================================ */
+export function buildOilTankArea(params = {}) {
+  const W = Math.min(150, Math.max(10, params.width ?? 24));
+  const L = Math.min(100, Math.max(8, params.depth ?? 16));
+  const D = Math.min(20, Math.max(2, params.tankDiameter ?? 6));
+  const TH = Math.min(30, Math.max(2, params.tankHeight ?? 8));
+  const n = Math.max(1, Math.min(6, Math.round(params.tanks ?? 3)));
+  const tankColor = params.tankColor ?? '#e2e4e5';
+  const accentColor = params.accentColor ?? '#c1493f';
+  const g = new THREE.Group();
+  g.name = '点火油罐区';
+
+  const pad = buildBasePad({ width: W + 10, depth: L + 10, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.16, L), std('#b9b9b4', { roughness: 0.95 }));
+  floorSlab.position.y = 0.08;
+  floorSlab.receiveShadow = true;
+  g.add(floorSlab);
+
+  const bundH = Math.max(1.2, Math.min(2.4, TH * 0.3));
+  const bundT = 0.35;
+  const bundM = std('#a9a9a4', { roughness: 0.92 });
+  const fence = [
+    [W, bundT, 0, L / 2 - bundT / 2], [W, bundT, 0, -L / 2 + bundT / 2],
+    [bundT, L, -W / 2 + bundT / 2, 0], [bundT, L, W / 2 - bundT / 2, 0],
+  ];
+  for (const [fw, fd, fx, fz] of fence) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(fw, bundH, fd), bundM);
+    m.position.set(fx, bundH / 2 + 0.16, fz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    addEdges(m, 30, 0x55585b, 0.4);
+    g.add(m);
+  }
+
+  const r = D / 2;
+  const usable = W - 2 * r - 3.2;
+  const tankM = std(tankColor, { roughness: 0.5, metalness: 0.22 });
+  for (let i = 0; i < n; i++) {
+    const x = n === 1 ? 0 : -usable / 2 + usable * (i / (n - 1));
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.35, r + 0.45, 0.4, 32), std('#9a9c9e', { roughness: 0.92 }));
+    base.position.set(x, 0.36, 0);
+    base.receiveShadow = true;
+    g.add(base);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, TH, 36), tankM);
+    body.position.set(x, 0.4 + TH / 2, 0);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    addEdges(body, 35, 0x3a4047, 0.4);
+    g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.07, r + 0.07, Math.max(0.35, TH * 0.08), 36), std(accentColor, { roughness: 0.62 }));
+    band.position.set(x, 0.4 + TH * 0.74, 0);
+    g.add(band);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.18, r + 0.05, Math.min(1.3, r * 0.42), 32), std(shadeHex(tankColor, 0.9), { roughness: 0.6, metalness: 0.2 }));
+    roof.position.set(x, 0.4 + TH + Math.min(0.65, r * 0.21), 0);
+    roof.castShadow = true;
+    g.add(roof);
+    const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.35, TH, 0.22), std('#8f9499', { roughness: 0.8 }));
+    ladder.position.set(x + r * 0.1, 0.4 + TH / 2, r + 0.2);
+    g.add(ladder);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 氨区（参数化）：防火堤内立式氨罐 + 卧式储罐 + 气化小间
+ * params: { width(X), depth(Z), tankDiameter, tankHeight(Y), bodyColor, accentColor }
+ * ============================================================ */
+export function buildAmmoniaArea(params = {}) {
+  const W = Math.min(150, Math.max(8, params.width ?? 26));
+  const L = Math.min(100, Math.max(6, params.depth ?? 18));
+  const D = Math.min(16, Math.max(2, params.tankDiameter ?? 5));
+  const TH = Math.min(30, Math.max(2, params.tankHeight ?? 10));
+  const bodyColor = params.bodyColor ?? '#e6e8ea';
+  const accentColor = params.accentColor ?? '#d9a441';
+  const g = new THREE.Group();
+  g.name = '氨区';
+
+  const pad = buildBasePad({ width: W + 12, depth: L + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.16, L), std('#b9b9b4', { roughness: 0.95 }));
+  slab.position.y = 0.08;
+  slab.receiveShadow = true;
+  g.add(slab);
+
+  const bundH = Math.max(1.2, Math.min(2.2, TH * 0.26));
+  const bundT = 0.35;
+  const bundM = std('#a9a9a4', { roughness: 0.92 });
+  const fence = [
+    [W, bundT, 0, L / 2 - bundT / 2], [W, bundT, 0, -L / 2 + bundT / 2],
+    [bundT, L, -W / 2 + bundT / 2, 0], [bundT, L, W / 2 - bundT / 2, 0],
+  ];
+  for (const [fw, fd, fx, fz] of fence) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(fw, bundH, fd), bundM);
+    m.position.set(fx, bundH / 2 + 0.16, fz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    addEdges(m, 30, 0x55585b, 0.4);
+    g.add(m);
+  }
+
+  const r = D / 2;
+  const tankM = std(bodyColor, { roughness: 0.55, metalness: 0.2 });
+  // 2 座立式氨罐（带封头）
+  const vx = [-W * 0.24, -W * 0.24 + D + 1.2];
+  const vh = TH * 0.8;
+  for (const x of vx) {
+    const baseC = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.3, r + 0.3, 0.5, 26), std('#9a9c9e', { roughness: 0.92 }));
+    baseC.position.set(x, 0.42, -L * 0.08);
+    g.add(baseC);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, vh, 28), tankM);
+    cyl.position.set(x, 0.65 + vh / 2, -L * 0.08);
+    cyl.castShadow = true;
+    addEdges(cyl, 35, 0x3a4047, 0.4);
+    g.add(cyl);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), tankM);
+    dome.position.set(x, 0.65 + vh, -L * 0.08);
+    dome.castShadow = true;
+    g.add(dome);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.07, r + 0.07, Math.max(0.35, TH * 0.05), 28), std(accentColor, { roughness: 0.62 }));
+    band.position.set(x, 0.65 + vh * 0.72, -L * 0.08);
+    g.add(band);
+  }
+  // 1 座卧式储罐（沿 Z 向，右侧）
+  const hr = r * 0.78;
+  const hlen = Math.min(L * 0.75, D * 2.8);
+  const hx = W * 0.28;
+  const hbody = new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, hlen, 24), tankM);
+  hbody.rotation.x = Math.PI / 2;
+  hbody.position.set(hx, 0.4 + hr + 0.5, 0);
+  hbody.castShadow = true;
+  addEdges(hbody, 35, 0x3a4047, 0.4);
+  g.add(hbody);
+  const hend = new THREE.Mesh(new THREE.SphereGeometry(hr, 18, 12), tankM);
+  hend.position.set(hx, 0.4 + hr + 0.5, hlen / 2);
+  g.add(hend);
+  for (const sz of [-1, 1]) {
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(hr * 1.9, 0.55, 0.9), std('#9a9c9e', { roughness: 0.92 }));
+    saddle.position.set(hx, 0.42, sz * hlen * 0.3);
+    g.add(saddle);
+  }
+  const hband = new THREE.Mesh(new THREE.CylinderGeometry(hr + 0.06, hr + 0.06, Math.max(0.3, TH * 0.04), 24), std(accentColor, { roughness: 0.62 }));
+  hband.rotation.x = Math.PI / 2;
+  hband.position.set(hx, 0.4 + hr + 0.5, 0);
+  g.add(hband);
+
+  // 气化小间（右前角）
+  const sw = Math.min(5.5, W * 0.22), sd = Math.min(4, L * 0.24), sh = Math.max(2.8, Math.min(4.2, TH * 0.38));
+  const shed = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), std('#eef0f1', { roughness: 0.86 }));
+  shed.position.set(W * 0.34, sh / 2 + 0.16, L / 2 - sd / 2 - 0.8);
+  shed.castShadow = true;
+  addEdges(shed, 30, 0x353a42, 0.45);
+  g.add(shed);
+  const shedBand = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.3, Math.max(0.35, sh * 0.12), sd + 0.3), std(accentColor, { roughness: 0.65 }));
+  shedBand.position.set(shed.position.x, sh + 0.16 - Math.max(0.175, sh * 0.06), shed.position.z);
+  g.add(shedBand);
+  return g;
+}
+
+/* ============================================================
+ * 围墙（参数化）：带柱墩与压顶的厂区围墙段
+ * params: { length(X), height(Y), thickness, wallColor, capColor }
+ * ============================================================ */
+export function buildPerimeterWall(params = {}) {
+  const L = Math.min(600, Math.max(3, params.length ?? 40));
+  const H = Math.min(10, Math.max(1, params.height ?? 2.4));
+  const T = Math.min(2, Math.max(0.1, params.thickness ?? 0.3));
+  const wallColor = params.wallColor ?? '#d8d6d0';
+  const capColor = params.capColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '围墙';
+
+  const footingH = Math.min(0.4, H * 0.2);
+  const footing = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, footingH, T + 0.3), std('#9a9b98', { roughness: 0.95 }));
+  footing.position.y = footingH / 2;
+  footing.receiveShadow = true;
+  addEdges(footing, 30, 0x4b4e52, 0.4);
+  g.add(footing);
+
+  const wallH = H - footingH;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(L, wallH, T), std(wallColor, { roughness: 0.9 }));
+  wall.position.y = footingH + wallH / 2;
+  wall.castShadow = true;
+  wall.receiveShadow = true;
+  addEdges(wall, 30, 0x4a4d51, 0.38);
+  g.add(wall);
+
+  // 压顶
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, Math.max(0.14, H * 0.07), T + 0.18), std(capColor, { roughness: 0.72 }));
+  cap.position.y = H + Math.max(0.07, H * 0.035);
+  cap.castShadow = true;
+  g.add(cap);
+
+  // 柱墩
+  const colM = std(shadeHex(wallColor, 0.9), { roughness: 0.9 });
+  const n = Math.max(2, Math.round(L / 4));
+  for (let i = 0; i <= n; i++) {
+    const x = -L / 2 + L * (i / n);
+    if (i === 0) continue;
+    if (i === n) continue;
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.46, H + 0.12, T + 0.2), colM);
+    col.position.set(x, (H + 0.12) / 2, 0);
+    col.castShadow = true;
+    g.add(col);
+  }
+  // 两端柱墩
+  for (const sx of [-1, 1]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, H + 0.25, T + 0.28), colM);
+    col.position.set(sx * (L / 2), (H + 0.25) / 2, 0);
+    col.castShadow = true;
+    addEdges(col, 30, 0x4a4d51, 0.38);
+    g.add(col);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 厂区大门（参数化）：门柱 + 门楣 + 伸缩栅栏门 + 门卫室 + 道闸
+ * params: { width(X 总宽), depth(Z), height(门卫室高 Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildGateHouse(params = {}) {
+  const W = Math.min(80, Math.max(6, params.width ?? 16));
+  const D = Math.min(40, Math.max(4, params.depth ?? 8));
+  const H = Math.min(12, Math.max(2.5, params.height ?? 4));
+  const wallColor = params.wallColor ?? '#e9eaec';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '厂区大门';
+
+  const pad = buildBasePad({ width: W + 8, depth: D + 10, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const whW = Math.max(3.6, W * 0.26);
+  const xh = W / 2 - whW / 2;
+  const pillarH = H * 1.55;
+  const pillarW = Math.max(0.75, W * 0.045);
+  const xl = -W / 2 + pillarW / 2;
+  const xr = xh - whW / 2 - pillarW / 2;
+  const opening = xr - xl - pillarW;
+
+  // 门柱
+  for (const px of [xl, xr]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(pillarW, pillarH, pillarW), std(wallColor, { roughness: 0.86 }));
+    col.position.set(px, pillarH / 2, 0);
+    col.castShadow = true;
+    col.receiveShadow = true;
+    addEdges(col, 30, 0x3a3f47, 0.45);
+    g.add(col);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(pillarW + 0.24, 0.34, pillarW + 0.24), std(accentColor, { roughness: 0.65 }));
+    cap.position.set(px, pillarH + 0.17, 0);
+    g.add(cap);
+  }
+  // 门楣
+  const header = new THREE.Mesh(new THREE.BoxGeometry(opening + pillarW * 2 + 0.4, Math.max(0.7, pillarH * 0.16), pillarW * 0.7), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  header.position.set((xl + xr) / 2, pillarH - Math.max(0.35, pillarH * 0.08), 0);
+  header.castShadow = true;
+  addEdges(header, 30, 0x2a333d, 0.45);
+  g.add(header);
+
+  // 栅栏门（竖向栅条）
+  const gateC = (xl + xr) / 2;
+  const gateL = opening - 0.5;
+  const gateH = Math.min(1.9, H * 0.5);
+  const barM = std('#7c858f', { roughness: 0.7, metalness: 0.25 });
+  for (const gy of [0.35 + gateH * 0.18, 0.35 + gateH * 0.82]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(gateL, 0.12, 0.1), barM);
+    rail.position.set(gateC, gy, 0);
+    g.add(rail);
+  }
+  const nBar = Math.max(5, Math.round(gateL / 0.55));
+  for (let i = 0; i <= nBar; i++) {
+    const bx0 = gateC - gateL / 2 + gateL * (i / nBar);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, gateH, 0.08), barM);
+    bar.position.set(bx0, 0.35 + gateH / 2, 0);
+    bar.castShadow = true;
+    g.add(bar);
+  }
+
+  // 门卫室
+  const rows = 1;
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [1, 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [2, 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const wh = new THREE.Mesh(new THREE.BoxGeometry(whW, H, D), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  wh.name = '门卫室';
+  wh.position.set(xh, H / 2, 0);
+  wh.castShadow = true;
+  wh.receiveShadow = true;
+  addEdges(wh, 30, 0x353a42, 0.45);
+  g.add(wh);
+  const bandH = Math.max(0.4, H * 0.1);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(whW + 0.4, bandH, D + 0.4), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.set(xh, H - bandH / 2, 0);
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(whW + 0.8, Math.max(0.22, H * 0.05), D + 0.8), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.set(xh, H + Math.max(0.11, H * 0.025), 0);
+  roofCap.castShadow = true;
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(whW * 0.64, Math.min(1.3, H * 0.34), 0.14), std('#3f536b', { roughness: 0.3, metalness: 0.25 }));
+  glass.position.set(xh, Math.min(2.3, H * 0.6), D / 2 + 0.07);
+  g.add(glass);
+
+  // 道闸
+  const postM = std('#8f9499', { roughness: 0.75, metalness: 0.2 });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.5, 12), postM);
+  post.position.set(xr - 0.9, 0.75, D * 0.3);
+  g.add(post);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.min(opening * 0.55, 7), 0.15, 0.15), std(accentColor, { roughness: 0.6 }));
+  arm.position.set(xr - 0.9 - Math.min(opening * 0.55, 7) / 2, 1.35, D * 0.3);
+  arm.castShadow = true;
+  g.add(arm);
+  return g;
+}
+
+/* ============================================================
+ * 厂区道路（参数化）：沥青路面（边线 + 中心虚线）板状素材
+ * params: { width(X 路长), depth(Z 路宽), thickness, color, lineColor }
+ * 顶面位于 y = 0
+ * ============================================================ */
+export function buildRoadSlab(params = {}) {
+  const W = Math.min(600, Math.max(5, params.width ?? 60));
+  const D = Math.min(100, Math.max(3, params.depth ?? 8));
+  const T = Math.min(2, Math.max(0.05, params.thickness ?? 0.15));
+  const color = params.color ?? '#5c6168';
+  const lineColor = params.lineColor ?? '#e8e6dc';
+  const g = new THREE.Group();
+  g.name = '厂区道路';
+
+  const topM = texMat({ preset: 'roadTop', bg: color, line: lineColor, repeat: [1, 1] }, { roughness: 0.95 });
+  const sideM = std(shadeHex(color, 0.8), { roughness: 0.95 });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), [sideM, sideM, topM, sideM, sideM, sideM]);
+  slab.name = '路面';
+  slab.position.y = -T / 2;
+  slab.castShadow = true;
+  slab.receiveShadow = true;
+  addEdges(slab, 30, 0x2e3238, 0.4);
+  g.add(slab);
+  return g;
+}
+
+/* ============================================================
+ * 地磅房（参数化）：地磅台（带引坡）+ 值守室 + 道闸
+ * params: { width(X), depth(Z), height(值守室高 Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildWeighBridge(params = {}) {
+  const W = Math.min(60, Math.max(8, params.width ?? 18));
+  const D = Math.min(40, Math.max(6, params.depth ?? 12));
+  const H = Math.min(10, Math.max(2.5, params.height ?? 3.6));
+  const wallColor = params.wallColor ?? '#eef0f1';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '地磅房';
+
+  const pad = buildBasePad({ width: W + 8, depth: D + 8, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  // 地磅台
+  const px = -W * 0.1;
+  const platW = W * 0.6, platD = D * 0.3;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(platW, 0.26, platD), std('#9aa1a8', { roughness: 0.6, metalness: 0.25 }));
+  deck.position.set(px, 0.27, 0);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  addEdges(deck, 30, 0x2e3238, 0.45);
+  g.add(deck);
+  for (const sz of [-1, 1]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(platW, 0.1, 0.16), std(accentColor, { roughness: 0.6 }));
+    stripe.position.set(px, 0.44, sz * (platD / 2 - 0.08));
+    g.add(stripe);
+    // 引坡
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(platW * 0.22, 0.14, platD), std('#878e95', { roughness: 0.85 }));
+    ramp.position.set(px + sz * (platW / 2 + platW * 0.11), 0.12, 0);
+    ramp.receiveShadow = true;
+    g.add(ramp);
+  }
+
+  // 值守室（右后角）
+  const bw = Math.max(3.2, W * 0.28), bd = Math.max(2.8, D * 0.34);
+  const bx0 = W / 2 - bw / 2 - 0.5;
+  const bz0 = -D / 2 + bd / 2 + 0.5;
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows: 1, repeat: [1, 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows: 1, repeat: [2, 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const booth = new THREE.Mesh(new THREE.BoxGeometry(bw, H, bd), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  booth.name = '值守室';
+  booth.position.set(bx0, H / 2, bz0);
+  booth.castShadow = true;
+  booth.receiveShadow = true;
+  addEdges(booth, 30, 0x353a42, 0.45);
+  g.add(booth);
+  const bandH = Math.max(0.35, H * 0.1);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.36, bandH, bd + 0.36), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.set(bx0, H - bandH / 2, bz0);
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.7, Math.max(0.2, H * 0.05), bd + 0.7), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.set(bx0, H + Math.max(0.1, H * 0.025), bz0);
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.62, Math.min(1.2, H * 0.34), 0.12), std('#3f536b', { roughness: 0.3, metalness: 0.25 }));
+  glass.position.set(bx0, Math.min(2.1, H * 0.6), bz0 + bd / 2 + 0.06);
+  g.add(glass);
+
+  // 道闸
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.3, 12), std('#8f9499', { roughness: 0.75, metalness: 0.2 }));
+  post.position.set(px + platW / 2 + 1.0, 0.65, D * 0.32);
+  g.add(post);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.min(platW * 0.5, 6), 0.13, 0.13), std(accentColor, { roughness: 0.6 }));
+  arm.position.set(post.position.x + Math.min(platW * 0.5, 6) / 2, 1.2, D * 0.32);
+  arm.castShadow = true;
+  g.add(arm);
+  return g;
+}
+
+/* ============================================================
+ * 运煤卡车（低模，参数化）：车头 + 自卸煤箱（载煤）+ 车轮
+ * params: { length(X), width(Z), height(Y), cabColor, bodyColor }
+ * 车头朝向 +X，原点 = 车辆底中心，车轮落地 y = 0
+ * ============================================================ */
+export function buildCoalTruck(params = {}) {
+  const L = Math.min(20, Math.max(4, params.length ?? 9));
+  const Wd = Math.min(5, Math.max(1.8, params.width ?? 2.8));
+  const H = Math.min(8, Math.max(2, params.height ?? 3.4));
+  const cabColor = params.cabColor ?? '#3b6fb5';
+  const bodyColor = params.bodyColor ?? '#d7d8d6';
+  const g = new THREE.Group();
+  g.name = '运煤卡车';
+
+  const wheelR = Wd * 0.17;
+  const wheelT = Wd * 0.13;
+  const chassisY = wheelR * 1.35;
+  const chassisH = Math.max(0.18, H * 0.07);
+  const wheelM = std('#3a3d41', { roughness: 0.9 });
+
+  // 车架
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, chassisH, Wd * 0.52), std('#565b61', { roughness: 0.8, metalness: 0.2 }));
+  chassis.position.y = chassisY;
+  chassis.castShadow = true;
+  g.add(chassis);
+
+  // 车轮（前 1 轴 + 后 2 轴）
+  for (const ax of [L * 0.31, -L * 0.2, -L * 0.34]) {
+    for (const sz of [-1, 1]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(wheelR, wheelR, wheelT, 18), wheelM);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(ax, wheelR, sz * (Wd / 2 - wheelT / 2));
+      wheel.castShadow = true;
+      g.add(wheel);
+    }
+  }
+
+  // 驾驶室（车头 +X）
+  const cabL = L * 0.2;
+  const cabH = H * 0.44;
+  const cabX = L * 0.34;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(cabL, cabH, Wd * 0.94), std(cabColor, { roughness: 0.62, metalness: 0.12 }));
+  cab.position.set(cabX, chassisY + chassisH / 2 + cabH / 2, 0);
+  cab.castShadow = true;
+  addEdges(cab, 30, 0x2a333d, 0.45);
+  g.add(cab);
+  const glassM = std('#2e3d4c', { roughness: 0.22, metalness: 0.3 });
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.06, cabH * 0.42, Wd * 0.78), glassM);
+  windshield.position.set(cabX + cabL / 2 + 0.03, chassisY + cabH * 0.7, 0);
+  g.add(windshield);
+  for (const sz of [-1, 1]) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(cabL * 0.6, cabH * 0.34, 0.05), glassM);
+    side.position.set(cabX - cabL * 0.05, chassisY + cabH * 0.68, sz * (Wd * 0.47 + 0.03));
+    g.add(side);
+  }
+
+  // 自卸煤箱
+  const bedL = L * 0.6;
+  const bedH = H * 0.44;
+  const bedX = -L * 0.14;
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(bedL, bedH, Wd * 0.98), std(bodyColor, { roughness: 0.7, metalness: 0.08 }));
+  bed.position.set(bedX, chassisY + chassisH / 2 + bedH / 2, 0);
+  bed.castShadow = true;
+  bed.receiveShadow = true;
+  addEdges(bed, 30, 0x3a3f46, 0.42);
+  g.add(bed);
+  // 煤堆
+  const coalH = Math.max(0.25, H * 0.2);
+  const coal = new THREE.Mesh(new THREE.BoxGeometry(bedL * 0.88, coalH, Wd * 0.84), std('#3b3d40', { roughness: 0.95 }));
+  coal.position.set(bedX, chassisY + chassisH / 2 + bedH + coalH / 2, 0);
+  coal.castShadow = true;
+  addEdges(coal, 30, 0x1f2123, 0.5);
+  g.add(coal);
+  const heap = new THREE.Mesh(new THREE.BoxGeometry(bedL * 0.6, coalH * 0.5, Wd * 0.56), std('#474a4e', { roughness: 0.95 }));
+  heap.position.set(bedX, chassisY + chassisH / 2 + bedH + coalH + coalH * 0.25, 0);
+  g.add(heap);
+  return g;
+}
+
+/* ============================================================
+ * 检修车间（参数化）：单层工业厂房 + 金属板立面 + 双卷帘门
+ * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
+ * ============================================================ */
+export function buildWorkshop(params = {}) {
+  const W = Math.min(200, Math.max(8, params.width ?? 30));
+  const D = Math.min(120, Math.max(6, params.depth ?? 18));
+  const H = Math.min(30, Math.max(4, params.height ?? 8));
+  const wallColor = params.wallColor ?? '#e6e8ea';
+  const accentColor = params.accentColor ?? '#2c5fa5';
+  const g = new THREE.Group();
+  g.name = '检修车间';
+
+  const pad = buildBasePad({ width: W + 12, depth: D + 12, thickness: 0.56, color: '#8b8a84' });
+  pad.position.set(0, -0.28, 0);
+  g.add(pad);
+
+  const plinthH = 1.0;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, plinthH, D + 0.4), std('#8f9296', { roughness: 0.92 }));
+  plinth.position.y = plinthH / 2;
+  plinth.receiveShadow = true;
+  g.add(plinth);
+
+  const rows = Math.max(1, Math.round(H / 6));
+  const baysX = Math.max(2, Math.round(W / 7));
+  const baysZ = Math.max(2, Math.round(D / 7));
+  const wallLong = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [baysZ, 1] }, { roughness: 0.82 });
+  const wallFront = texMat({ preset: 'boilerFacade', bg: wallColor, rows, repeat: [baysX, 1] }, { roughness: 0.82 });
+  const roofM = std('#9aa0a6', { roughness: 0.9 });
+  const main = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [wallLong, wallLong, roofM, wallLong, wallFront, wallFront]);
+  main.position.y = plinthH + H / 2;
+  main.castShadow = true;
+  main.receiveShadow = true;
+  addEdges(main, 30, 0x353a42, 0.45);
+  g.add(main);
+
+  const bandH = Math.max(0.55, H * 0.07);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, bandH, D + 0.5), std(accentColor, { roughness: 0.65, metalness: 0.12 }));
+  band.position.y = plinthH + H - bandH / 2;
+  g.add(band);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(W + 0.9, Math.max(0.3, H * 0.025), D + 0.9), std('#a7abb0', { roughness: 0.9 }));
+  roofCap.position.y = plinthH + H + Math.max(0.15, H * 0.0125);
+  roofCap.castShadow = true;
+  roofCap.receiveShadow = true;
+  addEdges(roofCap, 30, 0x3a3f46, 0.4);
+  g.add(roofCap);
+
+  const doorW = Math.max(3, W * 0.16);
+  const doorH = Math.min(4.4, H * 0.62);
+  for (const sx of [-1, 1]) {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.28), std('#59636e', { roughness: 0.7, metalness: 0.15 }));
+    door.position.set(sx * W * 0.23, plinthH + doorH / 2, D / 2 + 0.13);
+    door.castShadow = true;
+    addEdges(door, 30, 0x2c333c, 0.5);
+    g.add(door);
+  }
+  return g;
+}
+
+/* ============================================================
+ * 绿化树木（参数化）：一排乔木（树干 + 球冠）+ 绿化带底条
+ * params: { length(X), count, height(Y), crownRadius, leafColor, trunkColor }
+ * ============================================================ */
+export function buildTreeRow(params = {}) {
+  const L = Math.min(200, Math.max(3, params.length ?? 20));
+  const n = Math.max(1, Math.min(30, Math.round(params.count ?? 5)));
+  const H = Math.min(20, Math.max(2, params.height ?? 6));
+  const R = Math.min(6, Math.max(0.5, params.crownRadius ?? 1.8));
+  const leafColor = params.leafColor ?? '#4f7a43';
+  const trunkColor = params.trunkColor ?? '#6b5744';
+  const g = new THREE.Group();
+  g.name = '绿化树木';
+
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(L + 2.5, 0.14, R * 2 + 2.4),
+    std(shadeHex(leafColor, 0.85), { roughness: 0.95 })
+  );
+  strip.position.y = -0.07;
+  strip.receiveShadow = true;
+  addEdges(strip, 30, 0x304425, 0.35);
+  g.add(strip);
+
+  const trunkM = std(trunkColor, { roughness: 0.92 });
+  const leafM = std(leafColor, { roughness: 0.9 });
+  const leafM2 = std(shadeHex(leafColor, 1.14), { roughness: 0.9 });
+  const trunkH = H * 0.42;
+  const crownR = R;
+  for (let i = 0; i < n; i++) {
+    const x = n === 1 ? 0 : -L / 2 + 1.4 + (L - 2.8) * (i / (n - 1));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.1, crownR * 0.11), Math.max(0.16, crownR * 0.16), trunkH, 10), trunkM);
+    trunk.position.set(x, trunkH / 2, 0);
+    trunk.castShadow = true;
+    g.add(trunk);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(crownR, 16, 12), leafM);
+    crown.position.set(x, trunkH + crownR * 0.82, 0);
+    crown.scale.y = 1.12;
+    crown.castShadow = true;
+    crown.receiveShadow = true;
+    g.add(crown);
+    const crown2 = new THREE.Mesh(new THREE.SphereGeometry(crownR * 0.62, 14, 10), leafM2);
+    crown2.position.set(x + crownR * 0.32, trunkH + crownR * 1.28, crownR * 0.22);
+    crown2.castShadow = true;
+    g.add(crown2);
+  }
+  return g;
+}

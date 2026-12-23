@@ -1,7 +1,7 @@
 // 素材预览小窗：读取 3DM/<file> 并单独渲染模型（只读，可旋转缩放）
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock } from './kernel/models.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './kernel/models.js';
 import { setupEnvironment } from './kernel/build.js';
 
 const BUILDERS = {
@@ -14,6 +14,28 @@ const BUILDERS = {
   boilerHouse: buildBoilerHouse,
   officeBuilding: buildOfficeBuilding,
   officeBlock: buildOfficeBlock,
+  chimney: buildChimney,
+  absorberTower: buildAbsorberTower,
+  flueGasUnit: buildFlueGasUnit,
+  mainPowerHouse: buildMainPowerHouse,
+  conveyorGallery: buildConveyorGallery,
+  transferStation: buildTransferStation,
+  substation: buildSubstation,
+  heatingStation: buildHeatingStation,
+  pipeRack: buildPipeRack,
+  airCooledIsland: buildAirCooledIsland,
+  ashSilo: buildAshSilo,
+  waterTreatment: buildWaterTreatment,
+  fireWaterPool: buildFireWaterPool,
+  oilTankArea: buildOilTankArea,
+  ammoniaArea: buildAmmoniaArea,
+  perimeterWall: buildPerimeterWall,
+  gateHouse: buildGateHouse,
+  roadSlab: buildRoadSlab,
+  weighBridge: buildWeighBridge,
+  coalTruck: buildCoalTruck,
+  workshop: buildWorkshop,
+  treeRow: buildTreeRow,
 };
 const DEFAULT_CAMERA = {
   fov: 26, near: 0.5, far: 600,

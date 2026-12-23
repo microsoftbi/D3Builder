@@ -312,6 +312,29 @@ function officeBlockFacade(desc) {
   }, { wrap: true, repeat: desc.repeat || [1, 1] });
 }
 
+function roadTop(desc) {
+  const bg = desc.bg || '#5c6168';
+  const line = desc.line || '#e8e6dc';
+  return canvasTex(1024, 256, (g, w, h) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    // 沥青颗粒
+    for (let i = 0; i < 6000; i++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)';
+      g.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    }
+    // 两侧边线（沿长度 X 方向）
+    g.fillStyle = line;
+    g.globalAlpha = 0.85;
+    g.fillRect(0, h * 0.085, w, h * 0.022);
+    g.fillRect(0, h * 0.893, w, h * 0.022);
+    // 中心虚线
+    const dash = w / 16;
+    for (let x = 0; x < w; x += dash * 2) g.fillRect(x, h * 0.489, dash, h * 0.024);
+    g.globalAlpha = 1;
+  }, { wrap: true, repeat: desc.repeat || [1, 1] });
+}
+
 function blinds(desc) {
   const variant = desc.variant || 0;
   return canvasTex(128, 256, (c, w, h) => {
@@ -480,6 +503,7 @@ const PRESETS = {
   boilerFacade,
   officeFacade,
   officeBlockFacade,
+  roadTop,
   metalTop,
   topSeam,
   blinds,

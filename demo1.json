@@ -1,0 +1,3931 @@
+{
+  "format": "d3play.scene",
+  "version": 3,
+  "meta": {
+    "name": "热电厂总平面·四机组（demo1，1200×800）",
+    "units": "m",
+    "rotationUnit": "deg"
+  },
+  "camera": {
+    "fov": 26,
+    "near": 0.5,
+    "far": 6200,
+    "position": [
+      840,
+      620,
+      1180
+    ],
+    "target": [
+      0,
+      10,
+      0
+    ]
+  },
+  "environment": {
+    "background": {
+      "type": "gradient",
+      "stops": [
+        [
+          0,
+          "#c8d0e4"
+        ],
+        [
+          0.42,
+          "#c6cde1"
+        ],
+        [
+          0.72,
+          "#b9c2da"
+        ],
+        [
+          1,
+          "#a4afcc"
+        ]
+      ]
+    },
+    "lights": {
+      "hemisphere": {
+        "sky": "#ffffff",
+        "ground": "#9d968b",
+        "intensity": 1.15
+      },
+      "directional": [
+        {
+          "name": "主光",
+          "color": "#ffffff",
+          "intensity": 1.15,
+          "position": [
+            420,
+            620,
+            500
+          ],
+          "target": [
+            0,
+            2,
+            0
+          ],
+          "castShadow": true,
+          "shadow": {
+            "mapSize": 4096,
+            "bounds": 820,
+            "near": 1,
+            "far": 1800,
+            "bias": -0.0006,
+            "normalBias": 0.08,
+            "radius": 4
+          }
+        },
+        {
+          "name": "辅光",
+          "color": "#dfe6ff",
+          "intensity": 0.42,
+          "position": [
+            600,
+            360,
+            240
+          ]
+        }
+      ]
+    },
+    "ground": {
+      "type": "mirror",
+      "y": -0.56,
+      "size": 2800,
+      "color": "#aeb9d2",
+      "haze": {
+        "color": "#b7c0d8",
+        "opacity": 0.58
+      }
+    }
+  },
+  "instances": [
+    {
+      "id": "inst-d1-001",
+      "type": "floorSlab",
+      "asset": "地板.json",
+      "locked": false,
+      "name": "厂区场地（西）",
+      "params": {
+        "width": 400,
+        "depth": 800,
+        "thickness": 0.56,
+        "color": "#8f8d86"
+      },
+      "transform": {
+        "position": [
+          -400,
+          0,
+          0
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-002",
+      "type": "floorSlab",
+      "asset": "地板.json",
+      "locked": false,
+      "name": "厂区场地（东）",
+      "params": {
+        "width": 400,
+        "depth": 800,
+        "thickness": 0.56,
+        "color": "#8f8d86"
+      },
+      "transform": {
+        "position": [
+          400,
+          0,
+          0
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-093",
+      "type": "floorSlab",
+      "asset": "地板.json",
+      "locked": false,
+      "name": "厂区场地（中）",
+      "params": {
+        "width": 400,
+        "depth": 800,
+        "thickness": 0.56,
+        "color": "#8f8d86"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-003",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "工业区道路（西）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -145,
+          0.03,
+          126
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-004",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "工业区道路（东）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          145,
+          0.03,
+          126
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-005",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "厂前区道路（西）",
+      "params": {
+        "width": 290,
+        "depth": 10,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -145,
+          0.03,
+          160
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-006",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "厂前区道路（东）",
+      "params": {
+        "width": 290,
+        "depth": 10,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          145,
+          0.03,
+          160
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-007",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "进厂主干道",
+      "params": {
+        "width": 210,
+        "depth": 11,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          0,
+          0.03,
+          272
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-008",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "北侧道路（西）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -145,
+          0.03,
+          -230
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-009",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "北侧道路（东）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          145,
+          0.03,
+          -230
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-010",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "北侧围墙（西段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -400,
+          0,
+          -400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-011",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "北侧围墙（东段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          400,
+          0,
+          -400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-012",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "南侧围墙（西段）",
+      "params": {
+        "length": 191,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -104.5,
+          0,
+          400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-013",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "南侧围墙（东段）",
+      "params": {
+        "length": 191,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          104.5,
+          0,
+          400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-014",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "西侧围墙",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -600,
+          0,
+          -200
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-015",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "东侧围墙",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          600,
+          0,
+          -200
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-016",
+      "type": "gateHouse",
+      "asset": "厂区大门.json",
+      "locked": false,
+      "name": "厂区主大门",
+      "params": {
+        "width": 18,
+        "depth": 8,
+        "height": 4.2,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          388
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-017",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "厂前区西绿地",
+      "params": {
+        "width": 280,
+        "depth": 12,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          -165,
+          0.04,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-018",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "厂前区东绿地",
+      "params": {
+        "width": 280,
+        "depth": 12,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          165,
+          0.04,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-019",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "厂前区西侧绿地",
+      "params": {
+        "width": 110,
+        "depth": 42,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          532,
+          0.04,
+          246
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-020",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "东侧防护绿带",
+      "params": {
+        "width": 110,
+        "depth": 48,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          532,
+          0.04,
+          200
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-021",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "厂前区行道树（西）",
+      "params": {
+        "length": 260,
+        "count": 25,
+        "height": 7,
+        "crownRadius": 2.2,
+        "leafColor": "#4f7a43",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          -165,
+          0.05,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-022",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "厂前区行道树（东）",
+      "params": {
+        "length": 260,
+        "count": 25,
+        "height": 7,
+        "crownRadius": 2.2,
+        "leafColor": "#4f7a43",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          165,
+          0.05,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-023",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "厂前区西侧树林",
+      "params": {
+        "length": 34,
+        "count": 5,
+        "height": 8,
+        "crownRadius": 2.6,
+        "leafColor": "#48723d",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          532,
+          0.05,
+          246
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-024",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "东侧防护林",
+      "params": {
+        "length": 40,
+        "count": 6,
+        "height": 8,
+        "crownRadius": 2.6,
+        "leafColor": "#48723d",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          532,
+          0.05,
+          200
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-025",
+      "type": "mainPowerHouse",
+      "asset": "主厂房.json",
+      "locked": false,
+      "name": "1#主厂房（汽机房+锅炉房）",
+      "params": {
+        "width": 90,
+        "depth": 48,
+        "height": 56,
+        "wallColor": "#e8eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -350.5,
+          0,
+          -95
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-026",
+      "type": "flueGasUnit",
+      "asset": "烟气净化区.json",
+      "locked": false,
+      "name": "1#烟气净化区",
+      "params": {
+        "width": 40,
+        "depth": 20,
+        "height": 20,
+        "bodyColor": "#cfd4d9",
+        "accentColor": "#3a6ea5"
+      },
+      "transform": {
+        "position": [
+          -306.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-027",
+      "type": "absorberTower",
+      "asset": "脱硫吸收塔.json",
+      "locked": false,
+      "name": "1#脱硫吸收塔",
+      "params": {
+        "diameter": 14,
+        "height": 44,
+        "bodyColor": "#dfe2e4",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -266.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-028",
+      "type": "chimney",
+      "asset": "烟囱.json",
+      "locked": false,
+      "name": "1#烟囱",
+      "params": {
+        "height": 180,
+        "baseRadius": 7,
+        "topRadius": 2.8,
+        "shellColor": "#d9d5cc",
+        "bandColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          -238.5,
+          0,
+          -186
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-029",
+      "type": "coolingTower",
+      "asset": "冷却塔.json",
+      "locked": false,
+      "name": "1#冷却塔",
+      "params": {
+        "height": 50,
+        "baseRadius": 20,
+        "throatRadius": 10.5,
+        "topRadius": 13.5,
+        "shellColor": "#d8cdbc",
+        "rimColor": "#8f5a49"
+      },
+      "transform": {
+        "position": [
+          -408.5,
+          0,
+          -18
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-030",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "1#储煤穹顶",
+      "params": {
+        "radius": 18,
+        "domeHeight": 15,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          -404.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-031",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "1#干煤棚",
+      "params": {
+        "width": 22,
+        "length": 50,
+        "height": 10,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -342.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-032",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "1#转运站",
+      "params": {
+        "width": 8,
+        "depth": 8,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -370.5,
+          0,
+          58
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-033",
+      "type": "conveyorGallery",
+      "asset": "输煤栈桥.json",
+      "locked": false,
+      "name": "1#输煤栈桥",
+      "params": {
+        "length": 165.5,
+        "riseHeight": 30,
+        "galleryWidth": 5,
+        "bodyColor": "#e9ebed",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -381.5,
+          0,
+          -28
+        ],
+        "rotationY": 97.64
+      }
+    },
+    {
+      "id": "inst-d1-034",
+      "type": "factoryModel",
+      "asset": "厂房.json",
+      "locked": false,
+      "name": "1#循环水泵房",
+      "params": {
+        "width": 11,
+        "depth": 18,
+        "height": 7,
+        "roofOverhang": 0.42,
+        "roofThickness": 0.24,
+        "wallColor": "#f3f2ef",
+        "roofColor": "#c9ccd0"
+      },
+      "transform": {
+        "position": [
+          -418.5,
+          0,
+          30
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-035",
+      "type": "mainPowerHouse",
+      "asset": "主厂房.json",
+      "locked": false,
+      "name": "2#主厂房（汽机房+锅炉房）",
+      "params": {
+        "width": 90,
+        "depth": 48,
+        "height": 56,
+        "wallColor": "#e8eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -132.5,
+          0,
+          -95
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-036",
+      "type": "flueGasUnit",
+      "asset": "烟气净化区.json",
+      "locked": false,
+      "name": "2#烟气净化区",
+      "params": {
+        "width": 40,
+        "depth": 20,
+        "height": 20,
+        "bodyColor": "#cfd4d9",
+        "accentColor": "#3a6ea5"
+      },
+      "transform": {
+        "position": [
+          -88.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-037",
+      "type": "absorberTower",
+      "asset": "脱硫吸收塔.json",
+      "locked": false,
+      "name": "2#脱硫吸收塔",
+      "params": {
+        "diameter": 14,
+        "height": 44,
+        "bodyColor": "#dfe2e4",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -48.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-038",
+      "type": "chimney",
+      "asset": "烟囱.json",
+      "locked": false,
+      "name": "2#烟囱",
+      "params": {
+        "height": 180,
+        "baseRadius": 7,
+        "topRadius": 2.8,
+        "shellColor": "#d9d5cc",
+        "bandColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          -20.5,
+          0,
+          -186
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-039",
+      "type": "coolingTower",
+      "asset": "冷却塔.json",
+      "locked": false,
+      "name": "2#冷却塔",
+      "params": {
+        "height": 50,
+        "baseRadius": 20,
+        "throatRadius": 10.5,
+        "topRadius": 13.5,
+        "shellColor": "#d8cdbc",
+        "rimColor": "#8f5a49"
+      },
+      "transform": {
+        "position": [
+          -190.5,
+          0,
+          -18
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-040",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "2#储煤穹顶",
+      "params": {
+        "radius": 18,
+        "domeHeight": 15,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          -186.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-041",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "2#干煤棚",
+      "params": {
+        "width": 22,
+        "length": 50,
+        "height": 10,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -124.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-042",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "2#转运站",
+      "params": {
+        "width": 8,
+        "depth": 8,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -152.5,
+          0,
+          58
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-043",
+      "type": "conveyorGallery",
+      "asset": "输煤栈桥.json",
+      "locked": false,
+      "name": "2#输煤栈桥",
+      "params": {
+        "length": 165.5,
+        "riseHeight": 30,
+        "galleryWidth": 5,
+        "bodyColor": "#e9ebed",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -163.5,
+          0,
+          -28
+        ],
+        "rotationY": 97.64
+      }
+    },
+    {
+      "id": "inst-d1-044",
+      "type": "mainPowerHouse",
+      "asset": "主厂房.json",
+      "locked": false,
+      "name": "3#主厂房（汽机房+锅炉房）",
+      "params": {
+        "width": 90,
+        "depth": 48,
+        "height": 56,
+        "wallColor": "#e8eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          85.5,
+          0,
+          -95
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-045",
+      "type": "flueGasUnit",
+      "asset": "烟气净化区.json",
+      "locked": false,
+      "name": "3#烟气净化区",
+      "params": {
+        "width": 40,
+        "depth": 20,
+        "height": 20,
+        "bodyColor": "#cfd4d9",
+        "accentColor": "#3a6ea5"
+      },
+      "transform": {
+        "position": [
+          129.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-046",
+      "type": "absorberTower",
+      "asset": "脱硫吸收塔.json",
+      "locked": false,
+      "name": "3#脱硫吸收塔",
+      "params": {
+        "diameter": 14,
+        "height": 44,
+        "bodyColor": "#dfe2e4",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          169.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-047",
+      "type": "chimney",
+      "asset": "烟囱.json",
+      "locked": false,
+      "name": "3#烟囱",
+      "params": {
+        "height": 180,
+        "baseRadius": 7,
+        "topRadius": 2.8,
+        "shellColor": "#d9d5cc",
+        "bandColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          197.5,
+          0,
+          -186
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-048",
+      "type": "coolingTower",
+      "asset": "冷却塔.json",
+      "locked": false,
+      "name": "3#冷却塔",
+      "params": {
+        "height": 50,
+        "baseRadius": 20,
+        "throatRadius": 10.5,
+        "topRadius": 13.5,
+        "shellColor": "#d8cdbc",
+        "rimColor": "#8f5a49"
+      },
+      "transform": {
+        "position": [
+          27.5,
+          0,
+          -18
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-049",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "3#储煤穹顶",
+      "params": {
+        "radius": 18,
+        "domeHeight": 15,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          31.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-050",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "3#干煤棚",
+      "params": {
+        "width": 22,
+        "length": 50,
+        "height": 10,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          93.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-051",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "3#转运站",
+      "params": {
+        "width": 8,
+        "depth": 8,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          65.5,
+          0,
+          58
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-052",
+      "type": "conveyorGallery",
+      "asset": "输煤栈桥.json",
+      "locked": false,
+      "name": "3#输煤栈桥",
+      "params": {
+        "length": 165.5,
+        "riseHeight": 30,
+        "galleryWidth": 5,
+        "bodyColor": "#e9ebed",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          54.5,
+          0,
+          -28
+        ],
+        "rotationY": 97.64
+      }
+    },
+    {
+      "id": "inst-d1-053",
+      "type": "factoryModel",
+      "asset": "厂房.json",
+      "locked": false,
+      "name": "3#循环水泵房",
+      "params": {
+        "width": 11,
+        "depth": 18,
+        "height": 7,
+        "roofOverhang": 0.42,
+        "roofThickness": 0.24,
+        "wallColor": "#f3f2ef",
+        "roofColor": "#c9ccd0"
+      },
+      "transform": {
+        "position": [
+          17.5,
+          0,
+          30
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-054",
+      "type": "mainPowerHouse",
+      "asset": "主厂房.json",
+      "locked": false,
+      "name": "4#主厂房（汽机房+锅炉房）",
+      "params": {
+        "width": 90,
+        "depth": 48,
+        "height": 56,
+        "wallColor": "#e8eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          303.5,
+          0,
+          -95
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-055",
+      "type": "flueGasUnit",
+      "asset": "烟气净化区.json",
+      "locked": false,
+      "name": "4#烟气净化区",
+      "params": {
+        "width": 40,
+        "depth": 20,
+        "height": 20,
+        "bodyColor": "#cfd4d9",
+        "accentColor": "#3a6ea5"
+      },
+      "transform": {
+        "position": [
+          347.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-056",
+      "type": "absorberTower",
+      "asset": "脱硫吸收塔.json",
+      "locked": false,
+      "name": "4#脱硫吸收塔",
+      "params": {
+        "diameter": 14,
+        "height": 44,
+        "bodyColor": "#dfe2e4",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          387.5,
+          0,
+          -182
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-057",
+      "type": "chimney",
+      "asset": "烟囱.json",
+      "locked": false,
+      "name": "4#烟囱",
+      "params": {
+        "height": 180,
+        "baseRadius": 7,
+        "topRadius": 2.8,
+        "shellColor": "#d9d5cc",
+        "bandColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          415.5,
+          0,
+          -186
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-058",
+      "type": "coolingTower",
+      "asset": "冷却塔.json",
+      "locked": false,
+      "name": "4#冷却塔",
+      "params": {
+        "height": 50,
+        "baseRadius": 20,
+        "throatRadius": 10.5,
+        "topRadius": 13.5,
+        "shellColor": "#d8cdbc",
+        "rimColor": "#8f5a49"
+      },
+      "transform": {
+        "position": [
+          245.5,
+          0,
+          -18
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-059",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "4#储煤穹顶",
+      "params": {
+        "radius": 18,
+        "domeHeight": 15,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          249.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-060",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "4#干煤棚",
+      "params": {
+        "width": 22,
+        "length": 50,
+        "height": 10,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          311.5,
+          0,
+          86
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-061",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "4#转运站",
+      "params": {
+        "width": 8,
+        "depth": 8,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          283.5,
+          0,
+          58
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-062",
+      "type": "conveyorGallery",
+      "asset": "输煤栈桥.json",
+      "locked": false,
+      "name": "4#输煤栈桥",
+      "params": {
+        "length": 165.5,
+        "riseHeight": 30,
+        "galleryWidth": 5,
+        "bodyColor": "#e9ebed",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          272.5,
+          0,
+          -28
+        ],
+        "rotationY": 97.64
+      }
+    },
+    {
+      "id": "inst-d1-063",
+      "type": "substation",
+      "asset": "升压站.json",
+      "locked": false,
+      "name": "升压站（西）",
+      "params": {
+        "width": 60,
+        "depth": 40,
+        "height": 16,
+        "equipmentColor": "#8a9096",
+        "frameColor": "#a2a7ac"
+      },
+      "transform": {
+        "position": [
+          -552,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-064",
+      "type": "substation",
+      "asset": "升压站.json",
+      "locked": false,
+      "name": "升压站（东）",
+      "params": {
+        "width": 60,
+        "depth": 40,
+        "height": 16,
+        "equipmentColor": "#8a9096",
+        "frameColor": "#a2a7ac"
+      },
+      "transform": {
+        "position": [
+          410,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-065",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 1",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -470,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-066",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 2",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -436,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-067",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 3",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -402,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-068",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 4",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -368,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-069",
+      "type": "airCooledIsland",
+      "asset": "空冷岛.json",
+      "locked": false,
+      "name": "尖峰空冷岛",
+      "params": {
+        "width": 56,
+        "depth": 25,
+        "height": 18,
+        "bodyColor": "#cfd5da",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -215,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-070",
+      "type": "ammoniaArea",
+      "asset": "氨区.json",
+      "locked": false,
+      "name": "氨区 1",
+      "params": {
+        "width": 26,
+        "depth": 18,
+        "tankDiameter": 5,
+        "tankHeight": 10,
+        "bodyColor": "#e6e8ea",
+        "accentColor": "#d9a441"
+      },
+      "transform": {
+        "position": [
+          20,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-071",
+      "type": "ammoniaArea",
+      "asset": "氨区.json",
+      "locked": false,
+      "name": "氨区 2",
+      "params": {
+        "width": 26,
+        "depth": 18,
+        "tankDiameter": 5,
+        "tankHeight": 10,
+        "bodyColor": "#e6e8ea",
+        "accentColor": "#d9a441"
+      },
+      "transform": {
+        "position": [
+          75,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-072",
+      "type": "waterTreatment",
+      "asset": "化学水处理车间.json",
+      "locked": false,
+      "name": "化学水处理车间 1",
+      "params": {
+        "width": 42,
+        "depth": 24,
+        "height": 13,
+        "wallColor": "#eef0f1",
+        "accentColor": "#3a78b5"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-073",
+      "type": "waterTreatment",
+      "asset": "化学水处理车间.json",
+      "locked": false,
+      "name": "化学水处理车间 2",
+      "params": {
+        "width": 42,
+        "depth": 24,
+        "height": 13,
+        "wallColor": "#eef0f1",
+        "accentColor": "#3a78b5"
+      },
+      "transform": {
+        "position": [
+          -482,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-074",
+      "type": "fireWaterPool",
+      "asset": "消防水池.json",
+      "locked": false,
+      "name": "消防水池",
+      "params": {
+        "width": 40,
+        "depth": 24,
+        "wallHeight": 2.6,
+        "wallColor": "#b9bcbf",
+        "waterColor": "#4a86a8"
+      },
+      "transform": {
+        "position": [
+          -90,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-075",
+      "type": "oilTankArea",
+      "asset": "点火油罐区.json",
+      "locked": false,
+      "name": "点火油罐区（西）",
+      "params": {
+        "width": 26,
+        "depth": 16,
+        "tankDiameter": 6,
+        "tankHeight": 8,
+        "tanks": 3,
+        "tankColor": "#e2e4e5",
+        "accentColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-076",
+      "type": "oilTankArea",
+      "asset": "点火油罐区.json",
+      "locked": false,
+      "name": "点火油罐区（东）",
+      "params": {
+        "width": 26,
+        "depth": 16,
+        "tankDiameter": 6,
+        "tankHeight": 8,
+        "tanks": 3,
+        "tankColor": "#e2e4e5",
+        "accentColor": "#c1493f"
+      },
+      "transform": {
+        "position": [
+          515,
+          0,
+          -130
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-077",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "检修车间（西）",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -480,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-078",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "检修车间（东）",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -370,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-079",
+      "type": "heatingStation",
+      "asset": "热网首站.json",
+      "locked": false,
+      "name": "热网首站 1",
+      "params": {
+        "width": 42,
+        "depth": 22,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#c9523a"
+      },
+      "transform": {
+        "position": [
+          -15,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-080",
+      "type": "heatingStation",
+      "asset": "热网首站.json",
+      "locked": false,
+      "name": "热网首站 2",
+      "params": {
+        "width": 42,
+        "depth": 22,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#c9523a"
+      },
+      "transform": {
+        "position": [
+          40,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-081",
+      "type": "boilerHouse",
+      "asset": "锅炉房.json",
+      "locked": false,
+      "name": "启动锅炉房",
+      "params": {
+        "width": 22,
+        "depth": 14,
+        "floorHeight": 5,
+        "floors": 1,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          110,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-082",
+      "type": "pipeRack",
+      "asset": "蒸汽管廊.json",
+      "locked": false,
+      "name": "蒸汽管廊（西段）",
+      "params": {
+        "length": 360,
+        "height": 6,
+        "rackWidth": 4,
+        "pipeColor": "#d5d7d9",
+        "accentColor": "#c9523a"
+      },
+      "transform": {
+        "position": [
+          -20,
+          0,
+          140
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-083",
+      "type": "pipeRack",
+      "asset": "蒸汽管廊.json",
+      "locked": false,
+      "name": "蒸汽管廊（东段）",
+      "params": {
+        "length": 220,
+        "height": 6,
+        "rackWidth": 4,
+        "pipeColor": "#d5d7d9",
+        "accentColor": "#c9523a"
+      },
+      "transform": {
+        "position": [
+          300,
+          0,
+          140
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-084",
+      "type": "weighBridge",
+      "asset": "地磅房.json",
+      "locked": false,
+      "name": "地磅房 1",
+      "params": {
+        "width": 18,
+        "depth": 12,
+        "height": 3.6,
+        "wallColor": "#eef0f1",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -500,
+          0,
+          141
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-085",
+      "type": "weighBridge",
+      "asset": "地磅房.json",
+      "locked": false,
+      "name": "地磅房 2",
+      "params": {
+        "width": 18,
+        "depth": 12,
+        "height": 3.6,
+        "wallColor": "#eef0f1",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -280,
+          0,
+          141
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-086",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 1",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "bodyColor": "#d7d8d6",
+        "cabColor": "#3b6fb5"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0.02,
+          127
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-087",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 2",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "bodyColor": "#d7d8d6",
+        "cabColor": "#b6433a"
+      },
+      "transform": {
+        "position": [
+          -360,
+          0.02,
+          127
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-088",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 3",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "bodyColor": "#d7d8d6",
+        "cabColor": "#3b6fb5"
+      },
+      "transform": {
+        "position": [
+          -160,
+          0.02,
+          127
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-089",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 4",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "bodyColor": "#d7d8d6",
+        "cabColor": "#8f8f8c"
+      },
+      "transform": {
+        "position": [
+          80,
+          0.02,
+          127
+        ],
+        "rotationY": 180
+      }
+    },
+    {
+      "id": "inst-d1-090",
+      "type": "officeBuilding",
+      "asset": "办公楼.json",
+      "locked": false,
+      "name": "综合办公楼",
+      "params": {
+        "width": 60,
+        "depth": 30,
+        "floorHeight": 4.2,
+        "floors": 6,
+        "wallColor": "#f4f5f6",
+        "accentColor": "#d9c9a8",
+        "glassColor": "#3f536b"
+      },
+      "transform": {
+        "position": [
+          -360,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-091",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "生产管理楼",
+      "params": {
+        "width": 66,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 3,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -272,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-092",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "综合服务楼",
+      "params": {
+        "width": 60,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -182,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-094",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "北侧围墙（中段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          -400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-095",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "南侧围墙（最西段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -400,
+          0,
+          400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-096",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "南侧围墙（最东段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          400,
+          0,
+          400
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-097",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "工业区道路（最西）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -435,
+          0.03,
+          126
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-098",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "工业区道路（最东）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          435,
+          0.03,
+          126
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-099",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "厂前区道路（最西）",
+      "params": {
+        "width": 290,
+        "depth": 10,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -435,
+          0.03,
+          160
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-100",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "厂前区道路（最东）",
+      "params": {
+        "width": 290,
+        "depth": 10,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          435,
+          0.03,
+          160
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-101",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "北侧道路（最西）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          -435,
+          0.03,
+          -230
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-102",
+      "type": "roadSlab",
+      "asset": "厂区道路.json",
+      "locked": false,
+      "name": "北侧道路（最东）",
+      "params": {
+        "width": 290,
+        "depth": 9,
+        "thickness": 0.15,
+        "color": "#5c6168",
+        "lineColor": "#e8e6dc"
+      },
+      "transform": {
+        "position": [
+          435,
+          0.03,
+          -230
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-103",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "厂前区最西绿地",
+      "params": {
+        "width": 270,
+        "depth": 12,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          -440,
+          0.04,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-104",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "厂前区最东绿地",
+      "params": {
+        "width": 270,
+        "depth": 12,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          440,
+          0.04,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-105",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "厂前区行道树（最西）",
+      "params": {
+        "length": 255,
+        "count": 24,
+        "height": 7,
+        "crownRadius": 2.2,
+        "leafColor": "#4f7a43",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          -440,
+          0.05,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-106",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "厂前区行道树（最东）",
+      "params": {
+        "length": 255,
+        "count": 24,
+        "height": 7,
+        "crownRadius": 2.2,
+        "leafColor": "#4f7a43",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          440,
+          0.05,
+          376
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-107",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "储煤穹顶 5",
+      "params": {
+        "radius": 24,
+        "domeHeight": 19,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          -140
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-108",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "储煤穹顶 6",
+      "params": {
+        "radius": 24,
+        "domeHeight": 19,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          -60
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-109",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "干煤棚 5",
+      "params": {
+        "width": 26,
+        "length": 56,
+        "height": 11,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          20
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-110",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "干煤棚 6",
+      "params": {
+        "width": 26,
+        "length": 56,
+        "height": 11,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -540,
+          0,
+          88
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-111",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "转运站 5（西煤场）",
+      "params": {
+        "width": 10,
+        "depth": 10,
+        "height": 18,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -500,
+          0,
+          30
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-112",
+      "type": "conveyorGallery",
+      "asset": "输煤栈桥.json",
+      "locked": false,
+      "name": "西区输煤栈桥",
+      "params": {
+        "length": 144.3,
+        "riseHeight": 30,
+        "galleryWidth": 5,
+        "bodyColor": "#e9ebed",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -446.5,
+          0,
+          -29.0
+        ],
+        "rotationY": 54.88
+      }
+    },
+    {
+      "id": "inst-d1-113",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "材料库",
+      "params": {
+        "width": 34,
+        "depth": 20,
+        "height": 9,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -310,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-114",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "备品备件库",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -425,
+          0,
+          240
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-115",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "培训中心",
+      "params": {
+        "width": 70,
+        "depth": 18,
+        "floorHeight": 4.2,
+        "floors": 4,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          180,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-116",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "单身宿舍",
+      "params": {
+        "width": 60,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 5,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          290,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-117",
+      "type": "waterTreatment",
+      "asset": "化学水处理车间.json",
+      "locked": false,
+      "name": "化学水处理车间 3",
+      "params": {
+        "width": 42,
+        "depth": 24,
+        "height": 13,
+        "wallColor": "#eef0f1",
+        "accentColor": "#3a78b5"
+      },
+      "transform": {
+        "position": [
+          500,
+          0,
+          70
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-118",
+      "type": "substation",
+      "asset": "升压站.json",
+      "locked": false,
+      "name": "升压站（扩建）",
+      "params": {
+        "width": 60,
+        "depth": 40,
+        "height": 16,
+        "equipmentColor": "#8a9096",
+        "frameColor": "#a2a7ac"
+      },
+      "transform": {
+        "position": [
+          -90,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-119",
+      "type": "airCooledIsland",
+      "asset": "空冷岛.json",
+      "locked": false,
+      "name": "空冷岛（扩建）",
+      "params": {
+        "width": 56,
+        "depth": 25,
+        "height": 18,
+        "bodyColor": "#cfd5da",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          215,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-120",
+      "type": "ammoniaArea",
+      "asset": "氨区.json",
+      "locked": false,
+      "name": "氨区 3",
+      "params": {
+        "width": 26,
+        "depth": 18,
+        "tankDiameter": 5,
+        "tankHeight": 10,
+        "bodyColor": "#e6e8ea",
+        "accentColor": "#d9a441"
+      },
+      "transform": {
+        "position": [
+          130,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-121",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 5",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -334,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-122",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 6",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          -300,
+          0,
+          -268
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-123",
+      "type": "heatingStation",
+      "asset": "热网首站.json",
+      "locked": false,
+      "name": "热网首站 3",
+      "params": {
+        "width": 42,
+        "depth": 22,
+        "height": 16,
+        "wallColor": "#e9eaec",
+        "accentColor": "#c9523a"
+      },
+      "transform": {
+        "position": [
+          70,
+          0,
+          198
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-124",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "东检修库",
+      "params": {
+        "width": 32,
+        "depth": 20,
+        "height": 9,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          505,
+          0,
+          0
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-125",
+      "type": "weighBridge",
+      "asset": "地磅房.json",
+      "locked": false,
+      "name": "地磅房 3",
+      "params": {
+        "width": 18,
+        "depth": 12,
+        "height": 3.6,
+        "wallColor": "#eef0f1",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          480,
+          0,
+          141
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-126",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 5",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "cabColor": "#3b6fb5",
+        "bodyColor": "#d7d8d6"
+      },
+      "transform": {
+        "position": [
+          330,
+          0.02,
+          127
+        ],
+        "rotationY": 180
+      }
+    },
+    {
+      "id": "inst-d1-127",
+      "type": "coalTruck",
+      "asset": "运煤卡车.json",
+      "locked": false,
+      "name": "运煤卡车 6",
+      "params": {
+        "length": 9,
+        "width": 2.8,
+        "height": 3.4,
+        "cabColor": "#b6433a",
+        "bodyColor": "#d7d8d6"
+      },
+      "transform": {
+        "position": [
+          520,
+          0.02,
+          127
+        ],
+        "rotationY": 180
+      }
+    },
+    {
+      "id": "inst-d1-128",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "西侧围墙（南段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -600,
+          0,
+          200
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-129",
+      "type": "perimeterWall",
+      "asset": "围墙.json",
+      "locked": false,
+      "name": "东侧围墙（南段）",
+      "params": {
+        "length": 400,
+        "height": 2.6,
+        "thickness": 0.3,
+        "wallColor": "#d8d6d0",
+        "capColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          600,
+          0,
+          200
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-130",
+      "type": "coalDome",
+      "asset": "储煤穹顶.json",
+      "locked": false,
+      "name": "储煤穹顶 7",
+      "params": {
+        "radius": 20,
+        "domeHeight": 16,
+        "baseHeight": 5,
+        "shellColor": "#f2f1ec",
+        "baseColor": "#c8ccc8"
+      },
+      "transform": {
+        "position": [
+          -552,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-131",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "干煤棚 7",
+      "params": {
+        "width": 24,
+        "length": 56,
+        "height": 11,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -468,
+          0,
+          -335
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-132",
+      "type": "coalShed",
+      "asset": "干煤棚.json",
+      "locked": false,
+      "name": "干煤棚 8",
+      "params": {
+        "width": 24,
+        "length": 56,
+        "height": 11,
+        "shellColor": "#f4f4f2",
+        "ribColor": "#25457d"
+      },
+      "transform": {
+        "position": [
+          -392,
+          0,
+          -335
+        ],
+        "rotationY": 90
+      }
+    },
+    {
+      "id": "inst-d1-133",
+      "type": "transferStation",
+      "asset": "转运站.json",
+      "locked": false,
+      "name": "转运站 6（北煤场）",
+      "params": {
+        "width": 10,
+        "depth": 10,
+        "height": 18,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -338,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-134",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "北检修库",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -286,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-135",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "物资供应库",
+      "params": {
+        "width": 34,
+        "depth": 18,
+        "height": 9,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -222,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-136",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "危废暂存库",
+      "params": {
+        "width": 22,
+        "depth": 14,
+        "height": 6.5,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -168,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-137",
+      "type": "ammoniaArea",
+      "asset": "氨区.json",
+      "locked": false,
+      "name": "氨区 4",
+      "params": {
+        "width": 26,
+        "depth": 18,
+        "tankDiameter": 5,
+        "tankHeight": 10,
+        "bodyColor": "#e6e8ea",
+        "accentColor": "#d9a441"
+      },
+      "transform": {
+        "position": [
+          -110,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-138",
+      "type": "waterTreatment",
+      "asset": "化学水处理车间.json",
+      "locked": false,
+      "name": "化学水处理车间 4",
+      "params": {
+        "width": 42,
+        "depth": 24,
+        "height": 13,
+        "wallColor": "#eef0f1",
+        "accentColor": "#3a78b5"
+      },
+      "transform": {
+        "position": [
+          -40,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-139",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "综合仓库",
+      "params": {
+        "width": 40,
+        "depth": 20,
+        "height": 10,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          40,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-140",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "检修车间（北二库）",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          115,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-141",
+      "type": "substation",
+      "asset": "升压站.json",
+      "locked": false,
+      "name": "升压站（北扩建）",
+      "params": {
+        "width": 60,
+        "depth": 40,
+        "height": 16,
+        "equipmentColor": "#8a9096",
+        "frameColor": "#a2a7ac"
+      },
+      "transform": {
+        "position": [
+          245,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-142",
+      "type": "airCooledIsland",
+      "asset": "空冷岛.json",
+      "locked": false,
+      "name": "空冷岛（三期）",
+      "params": {
+        "width": 56,
+        "depth": 25,
+        "height": 18,
+        "bodyColor": "#cfd5da",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          360,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-143",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 7",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          445,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-144",
+      "type": "ashSilo",
+      "asset": "灰库.json",
+      "locked": false,
+      "name": "灰库 8",
+      "params": {
+        "diameter": 9,
+        "height": 26,
+        "bodyColor": "#d8dadd",
+        "accentColor": "#3272b5"
+      },
+      "transform": {
+        "position": [
+          480,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-145",
+      "type": "factoryModel",
+      "asset": "厂房.json",
+      "locked": false,
+      "name": "综合泵房",
+      "params": {
+        "width": 14,
+        "depth": 22,
+        "height": 8,
+        "roofOverhang": 0.42,
+        "roofThickness": 0.24,
+        "wallColor": "#f3f2ef",
+        "roofColor": "#c9ccd0"
+      },
+      "transform": {
+        "position": [
+          535,
+          0,
+          -335
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-146",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "北侧防护绿地（西）",
+      "params": {
+        "width": 560,
+        "depth": 20,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          -300,
+          0.04,
+          -382
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-147",
+      "type": "grassSlab",
+      "asset": "绿地.json",
+      "locked": false,
+      "name": "北侧防护绿地（东）",
+      "params": {
+        "width": 560,
+        "depth": 20,
+        "thickness": 0.2,
+        "color": "#7fae63"
+      },
+      "transform": {
+        "position": [
+          300,
+          0.04,
+          -382
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-148",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "北侧防护林（西）",
+      "params": {
+        "length": 540,
+        "count": 54,
+        "height": 8,
+        "crownRadius": 2.4,
+        "leafColor": "#48723d",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          -300,
+          0.05,
+          -382
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-149",
+      "type": "treeRow",
+      "asset": "绿化树木.json",
+      "locked": false,
+      "name": "北侧防护林（东）",
+      "params": {
+        "length": 540,
+        "count": 54,
+        "height": 8,
+        "crownRadius": 2.4,
+        "leafColor": "#48723d",
+        "trunkColor": "#6b5744"
+      },
+      "transform": {
+        "position": [
+          300,
+          0.05,
+          -382
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-150",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "员工宿舍 1",
+      "params": {
+        "width": 66,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 5,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -520,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-151",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "员工食堂",
+      "params": {
+        "width": 54,
+        "depth": 18,
+        "floorHeight": 4.5,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -428,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-152",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "技能实训楼",
+      "params": {
+        "width": 64,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 3,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -342,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-153",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "物业后勤楼",
+      "params": {
+        "width": 50,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -260,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-154",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "职工活动中心",
+      "params": {
+        "width": 58,
+        "depth": 18,
+        "floorHeight": 4.5,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -172,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-155",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "消防站",
+      "params": {
+        "width": 26,
+        "depth": 18,
+        "height": 7.5,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -65,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-156",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "研发中心",
+      "params": {
+        "width": 64,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 4,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          75,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-157",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "科技研发楼 2",
+      "params": {
+        "width": 56,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 3,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          165,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-158",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "档案与信息中心",
+      "params": {
+        "width": 44,
+        "depth": 14,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          245,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-159",
+      "type": "fireWaterPool",
+      "asset": "消防水池.json",
+      "locked": false,
+      "name": "消防水池 2",
+      "params": {
+        "width": 36,
+        "depth": 22,
+        "wallHeight": 2.4,
+        "wallColor": "#b9bcbf",
+        "waterColor": "#4a86a8"
+      },
+      "transform": {
+        "position": [
+          330,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-160",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "南检修库",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          420,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-161",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "物资仓库",
+      "params": {
+        "width": 36,
+        "depth": 20,
+        "height": 10,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          505,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-162",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "职工公寓 A",
+      "params": {
+        "width": 68,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 5,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -525,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-163",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "职工公寓 B",
+      "params": {
+        "width": 68,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 5,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -433,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-164",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "物业管理中心",
+      "params": {
+        "width": 56,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -340,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-165",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "接待中心",
+      "params": {
+        "width": 44,
+        "depth": 14,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          -258,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-166",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "后勤服务站",
+      "params": {
+        "width": 20,
+        "depth": 14,
+        "height": 6,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          -200,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-167",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "培训宿舍",
+      "params": {
+        "width": 66,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 4,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          90,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-168",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "员工之家",
+      "params": {
+        "width": 56,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 3,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          178,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-169",
+      "type": "officeBlock",
+      "asset": "办公楼2.json",
+      "locked": false,
+      "name": "商业服务楼",
+      "params": {
+        "width": 60,
+        "depth": 16,
+        "floorHeight": 4.2,
+        "floors": 2,
+        "wallColor": "#e7d8a4",
+        "accentColor": "#b94a32",
+        "glassColor": "#3f4e5c"
+      },
+      "transform": {
+        "position": [
+          268,
+          0,
+          345
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-170",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "研发车间",
+      "params": {
+        "width": 34,
+        "depth": 18,
+        "height": 9,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          360,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-171",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "综合库房",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          450,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    },
+    {
+      "id": "inst-d1-172",
+      "type": "workshop",
+      "asset": "检修车间.json",
+      "locked": false,
+      "name": "备品库 2",
+      "params": {
+        "width": 30,
+        "depth": 18,
+        "height": 8,
+        "wallColor": "#e6e8ea",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          520,
+          0,
+          300
+        ],
+        "rotationY": 0
+      }
+    }
+  ]
+}

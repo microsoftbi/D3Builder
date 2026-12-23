@@ -1,7 +1,7 @@
 // 渲染进程：素材库（3DM）+ 建模场景 + 3D 视口 + 基本属性面板
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock } from './kernel/models.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './kernel/models.js';
 import { setupEnvironment, applyTransform, disposeObject, DEG } from './kernel/build.js';
 
 const $ = (s) => document.querySelector(s);
@@ -37,6 +37,338 @@ const TOWER_COLORS = [
 
 // 支持的整体模型类型
 const MODEL_TYPES = {
+  perimeterWall: {
+    label: '围墙',
+    typeName: '围墙',
+    build: (params) => buildPerimeterWall(params),
+    dims: [
+      { key: 'length', label: '长度 X (m)', short: '长', min: 3, max: 600, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 1, max: 10, step: 0.1 },
+      { key: 'thickness', label: '厚度 (m)', short: '厚', min: 0.1, max: 2, step: 0.05 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙体颜色' },
+      { key: 'capColor', label: '压顶颜色' },
+    ],
+    note: '整体围墙模型：墙身、柱墩、基础与压顶按长度、高度、厚度一次性重建，可沿厂区边界多段拼接。',
+  },
+  gateHouse: {
+    label: '厂区大门',
+    typeName: '厂区大门',
+    build: (params) => buildGateHouse(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 6, max: 80, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 4, max: 40, step: 0.5 },
+      { key: 'height', label: '门卫室高 Y (m)', short: '卫室高', min: 2.5, max: 12, step: 0.1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面/门柱颜色' },
+      { key: 'accentColor', label: '饰带/门楣颜色' },
+    ],
+    note: '整体厂区大门模型：门柱、门楣、栅栏门、门卫室与道闸按参数一次性重建。',
+  },
+  roadSlab: {
+    label: '厂区道路',
+    typeName: '厂区道路',
+    build: (params) => buildRoadSlab(params),
+    dims: [
+      { key: 'width', label: '宽度 X · 路长 (m)', short: '路长', min: 5, max: 600, step: 1 },
+      { key: 'depth', label: '长度 Z · 路宽 (m)', short: '路宽', min: 3, max: 100, step: 0.5 },
+      { key: 'thickness', label: '厚度 Y (m)', short: '厚', min: 0.05, max: 2, step: 0.01 },
+    ],
+    colors: [
+      { key: 'color', label: '路面颜色' },
+      { key: 'lineColor', label: '标线颜色' },
+    ],
+    note: '独立道路素材：沥青路面带两侧边线与中心虚线，顶面位于 y = 0。',
+  },
+  weighBridge: {
+    label: '地磅房',
+    typeName: '地磅房',
+    build: (params) => buildWeighBridge(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 8, max: 60, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 6, max: 40, step: 0.5 },
+      { key: 'height', label: '值守室高 Y (m)', short: '室高', min: 2.5, max: 10, step: 0.1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带/道闸颜色' },
+    ],
+    note: '整体地磅房模型：地磅台（含引坡）、值守室与道闸按参数一次性重建。',
+  },
+  coalTruck: {
+    label: '运煤卡车',
+    typeName: '运煤卡车',
+    build: (params) => buildCoalTruck(params),
+    dims: [
+      { key: 'length', label: '车长 X (m)', short: '长', min: 4, max: 20, step: 0.2 },
+      { key: 'width', label: '车宽 Z (m)', short: '宽', min: 1.8, max: 5, step: 0.1 },
+      { key: 'height', label: '车高 Y (m)', short: '高', min: 2, max: 8, step: 0.1 },
+    ],
+    colors: [
+      { key: 'cabColor', label: '车头颜色' },
+      { key: 'bodyColor', label: '煤箱颜色' },
+    ],
+    note: '低模运煤卡车：车头朝向 +X，车轮落地 y = 0，含驾驶室、自卸煤箱与载煤。',
+  },
+  workshop: {
+    label: '检修车间',
+    typeName: '检修车间',
+    build: (params) => buildWorkshop(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 8, max: 200, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 6, max: 120, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 4, max: 30, step: 0.5 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体检修车间模型：金属板立面、蓝色檐口饰带、平屋面与双卷帘门按参数一次性重建。',
+  },
+  treeRow: {
+    label: '绿化树木',
+    typeName: '绿化树木',
+    build: (params) => buildTreeRow(params),
+    dims: [
+      { key: 'length', label: '排列长度 X (m)', short: '长', min: 3, max: 200, step: 0.5 },
+      { key: 'count', label: '树木数量', short: '数量', min: 1, max: 30, step: 1 },
+      { key: 'height', label: '树高 Y (m)', short: '树高', min: 2, max: 20, step: 0.2 },
+      { key: 'crownRadius', label: '冠幅半径 (m)', short: '冠幅', min: 0.5, max: 6, step: 0.1 },
+    ],
+    colors: [
+      { key: 'leafColor', label: '树叶颜色' },
+      { key: 'trunkColor', label: '树干颜色' },
+    ],
+    note: '整体绿化树木模型：一排乔木（树干 + 球冠）与绿化带底条按长度、数量、树高、冠幅一次性重建。',
+  },
+  airCooledIsland: {
+    label: '空冷岛',
+    typeName: '空冷岛',
+    build: (params) => buildAirCooledIsland(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 300, step: 1 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 150, step: 1 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 4, max: 60, step: 0.5 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '管束墙颜色' },
+      { key: 'accentColor', label: '饰带/楼梯颜色' },
+    ],
+    note: '整体空冷岛模型：钢结构平台、板下轴流风机群、两侧换热管束墙、检修通道与楼梯塔按参数一次性重建。',
+  },
+  ashSilo: {
+    label: '灰库',
+    typeName: '灰库',
+    build: (params) => buildAshSilo(params),
+    dims: [
+      { key: 'diameter', label: '直径 (m)', short: '直径', min: 3, max: 30, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 6, max: 80, step: 0.5 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '筒仓颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体灰库模型：锥底圆形筒仓、支腿、顶盖、环向饰带与爬梯按参数一次性重建。',
+  },
+  waterTreatment: {
+    label: '化学水处理车间',
+    typeName: '化学水处理车间',
+    build: (params) => buildWaterTreatment(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 200, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 120, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 5, max: 50, step: 0.5 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带/管道颜色' },
+    ],
+    note: '整体化学水处理车间模型：主车间、室外立式储罐群与管道集管按参数一次性重建。',
+  },
+  fireWaterPool: {
+    label: '消防水池',
+    typeName: '消防水池',
+    build: (params) => buildFireWaterPool(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 8, max: 200, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 6, max: 150, step: 0.5 },
+      { key: 'wallHeight', label: '池壁高度 (m)', short: '池深', min: 0.5, max: 8, step: 0.1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '池体颜色' },
+      { key: 'waterColor', label: '水面颜色' },
+    ],
+    note: '整体消防水池模型：矩形混凝土水池（含水面）、池边消防泵房按参数一次性重建。',
+  },
+  oilTankArea: {
+    label: '点火油罐区',
+    typeName: '点火油罐区',
+    build: (params) => buildOilTankArea(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 150, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 100, step: 0.5 },
+      { key: 'tankDiameter', label: '油罐直径 (m)', short: '罐径', min: 2, max: 20, step: 0.5 },
+      { key: 'tankHeight', label: '油罐高度 (m)', short: '罐高', min: 2, max: 30, step: 0.5 },
+      { key: 'tanks', label: '油罐数量', short: '数量', min: 1, max: 6, step: 1 },
+    ],
+    colors: [
+      { key: 'tankColor', label: '油罐颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体点火油罐区模型：防火堤围堰 + 立式储油罐阵列（数量、罐径、罐高可调）按参数一次性重建。',
+  },
+  ammoniaArea: {
+    label: '氨区',
+    typeName: '氨区',
+    build: (params) => buildAmmoniaArea(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 8, max: 150, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 6, max: 100, step: 0.5 },
+      { key: 'tankDiameter', label: '罐体直径 (m)', short: '罐径', min: 2, max: 16, step: 0.5 },
+      { key: 'tankHeight', label: '罐体高度 (m)', short: '罐高', min: 2, max: 30, step: 0.5 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '罐体颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体氨区模型：防火堤内立式氨罐、卧式储罐与气化小间按参数一次性重建。',
+  },
+  chimney: {
+    label: '烟囱',
+    typeName: '套筒烟囱',
+    build: (params) => buildChimney(params),
+    dims: [
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 20, max: 600, step: 1 },
+      { key: 'baseRadius', label: '底部半径 (m)', short: '底半径', min: 2, max: 60, step: 0.2 },
+      { key: 'topRadius', label: '顶部半径 (m)', short: '顶半径', min: 1, max: 30, step: 0.1 },
+    ],
+    colors: [
+      { key: 'shellColor', label: '筒身颜色' },
+      { key: 'bandColor', label: '航标条带颜色' },
+    ],
+    note: '整体烟囱模型：锥形筒身、红白航标条带（8 段）、顶部内衬与航标灯按参数一次性重建。',
+  },
+  absorberTower: {
+    label: '脱硫吸收塔',
+    typeName: '脱硫吸收塔',
+    build: (params) => buildAbsorberTower(params),
+    dims: [
+      { key: 'diameter', label: '直径 (m)', short: '直径', min: 4, max: 60, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 10, max: 120, step: 0.5 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '塔身颜色' },
+      { key: 'accentColor', label: '环梁/烟道颜色' },
+    ],
+    note: '整体脱硫吸收塔模型：圆柱塔身、顶部环梁、检修平台环、侧向进口烟道与爬梯按参数一次性重建。',
+  },
+  flueGasUnit: {
+    label: '烟气净化区',
+    typeName: '烟气净化区',
+    build: (params) => buildFlueGasUnit(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 200, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 120, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 6, max: 60, step: 0.5 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '本体颜色' },
+      { key: 'accentColor', label: '饰带/烟道颜色' },
+    ],
+    note: '整体烟气净化区模型：除尘器本体、顶部出口烟道、进口烟道与引风机房按参数一次性重建。',
+  },
+  mainPowerHouse: {
+    label: '主厂房',
+    typeName: '主厂房',
+    build: (params) => buildMainPowerHouse(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 15, max: 300, step: 1 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 10, max: 200, step: 1 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 12, max: 200, step: 1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体主厂房模型：前低汽机房 + 后高锅炉房双体量，金属板立面、蓝色檐口饰带、平屋面与正面卷帘门按参数一次性重建。',
+  },
+  conveyorGallery: {
+    label: '输煤栈桥',
+    typeName: '输煤栈桥',
+    build: (params) => buildConveyorGallery(params),
+    dims: [
+      { key: 'length', label: '水平长度 X (m)', short: '长', min: 10, max: 500, step: 1 },
+      { key: 'riseHeight', label: '落差高度 Y (m)', short: '落差', min: 0, max: 120, step: 0.5 },
+      { key: 'galleryWidth', label: '廊道宽度 (m)', short: '宽', min: 2, max: 12, step: 0.2 },
+    ],
+    colors: [
+      { key: 'bodyColor', label: '廊道颜色' },
+      { key: 'accentColor', label: '顶棚/端部颜色' },
+    ],
+    note: '整体输煤栈桥模型：斜向封闭廊道、端部转运头与支架排架按参数一次性重建（低端在 -X，高端在 +X）。',
+  },
+  transferStation: {
+    label: '转运站',
+    typeName: '转运站',
+    build: (params) => buildTransferStation(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 4, max: 60, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 4, max: 60, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 6, max: 80, step: 0.5 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体转运站模型：方形塔楼、金属板立面、蓝色饰带、平屋面与转角钢梯塔按参数一次性重建。',
+  },
+  substation: {
+    label: '升压站',
+    typeName: '升压站',
+    build: (params) => buildSubstation(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 15, max: 200, step: 1 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 10, max: 150, step: 1 },
+      { key: 'height', label: '构架高度 Y (m)', short: '构架高', min: 6, max: 40, step: 0.5 },
+    ],
+    colors: [
+      { key: 'equipmentColor', label: '设备颜色' },
+      { key: 'frameColor', label: '构架颜色' },
+    ],
+    note: '整体升压站模型：围墙场地、主变压器阵列（含套管/储油柜）、构架龙门与母线、控制楼按参数一次性重建。',
+  },
+  heatingStation: {
+    label: '热网首站',
+    typeName: '热网首站',
+    build: (params) => buildHeatingStation(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 200, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 120, step: 0.5 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 6, max: 60, step: 0.5 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带/管道颜色' },
+    ],
+    note: '整体热网首站模型：首站车间、室外缓冲罐、出口集箱供回水管道按参数一次性重建。',
+  },
+  pipeRack: {
+    label: '蒸汽管廊',
+    typeName: '蒸汽管廊',
+    build: (params) => buildPipeRack(params),
+    dims: [
+      { key: 'length', label: '长度 X (m)', short: '长', min: 5, max: 500, step: 1 },
+      { key: 'height', label: '管廊高度 Y (m)', short: '高', min: 2, max: 30, step: 0.2 },
+      { key: 'rackWidth', label: '管廊宽度 Z (m)', short: '宽', min: 1.5, max: 12, step: 0.1 },
+    ],
+    colors: [
+      { key: 'pipeColor', label: '主管颜色' },
+      { key: 'accentColor', label: '蒸汽管颜色' },
+    ],
+    note: '整体蒸汽管廊模型：立柱排架、纵横梁与三根管道（主管/蒸汽管/水管）按参数一次性重建。',
+  },
   factoryModel: {
     label: '整体模型',
     typeName: '厂房整体模型',

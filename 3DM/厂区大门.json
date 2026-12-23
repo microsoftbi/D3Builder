@@ -1,0 +1,124 @@
+{
+  "format": "d3play.scene",
+  "version": 2,
+  "meta": {
+    "name": "厂区大门",
+    "description": "整体厂区大门模型素材：门柱 + 门楣 + 栅栏门 + 门卫室 + 道闸",
+    "units": "m",
+    "rotationUnit": "deg"
+  },
+  "camera": {
+    "fov": 26,
+    "near": 0.5,
+    "far": 800,
+    "position": [
+      26.2,
+      21.6,
+      33.6
+    ],
+    "target": [
+      0,
+      2.9,
+      0
+    ]
+  },
+  "environment": {
+    "background": {
+      "type": "gradient",
+      "stops": [
+        [
+          0,
+          "#c8d0e4"
+        ],
+        [
+          0.42,
+          "#c6cde1"
+        ],
+        [
+          0.72,
+          "#b9c2da"
+        ],
+        [
+          1,
+          "#a4afcc"
+        ]
+      ]
+    },
+    "lights": {
+      "hemisphere": {
+        "sky": "#ffffff",
+        "ground": "#9d968b",
+        "intensity": 1.15
+      },
+      "directional": [
+        {
+          "name": "主光",
+          "color": "#ffffff",
+          "intensity": 1.15,
+          "position": [
+            40,
+            60,
+            50
+          ],
+          "target": [
+            0,
+            2,
+            0
+          ],
+          "castShadow": true,
+          "shadow": {
+            "mapSize": 2048,
+            "bounds": 80,
+            "near": 1,
+            "far": 360,
+            "bias": -0.0005,
+            "normalBias": 0.03,
+            "radius": 4
+          }
+        },
+        {
+          "name": "辅光",
+          "color": "#dfe6ff",
+          "intensity": 0.42,
+          "position": [
+            80,
+            40,
+            30
+          ]
+        }
+      ]
+    },
+    "ground": {
+      "type": "mirror",
+      "y": -0.56,
+      "size": 600,
+      "color": "#aeb9d2",
+      "haze": {
+        "color": "#b7c0d8",
+        "opacity": 0.58
+      }
+    }
+  },
+  "objects": [
+    {
+      "id": "gate",
+      "type": "gateHouse",
+      "name": "厂区大门",
+      "params": {
+        "width": 16,
+        "depth": 8,
+        "height": 4,
+        "wallColor": "#e9eaec",
+        "accentColor": "#2c5fa5"
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0
+      }
+    }
+  ]
+}

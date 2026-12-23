@@ -38,7 +38,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { setupEnvironment, applyTransform } from './app/kernel/build.js';
-import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock } from './app/kernel/models.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './app/kernel/models.js';
 
 /* 模型类型 → 参数化生成器（与 D3Builder 相同的渲染内核） */
 const BUILDERS = {
@@ -51,9 +51,31 @@ const BUILDERS = {
   boilerHouse: buildBoilerHouse,
   officeBuilding: buildOfficeBuilding,
   officeBlock: buildOfficeBlock,
+  chimney: buildChimney,
+  absorberTower: buildAbsorberTower,
+  flueGasUnit: buildFlueGasUnit,
+  mainPowerHouse: buildMainPowerHouse,
+  conveyorGallery: buildConveyorGallery,
+  transferStation: buildTransferStation,
+  substation: buildSubstation,
+  heatingStation: buildHeatingStation,
+  pipeRack: buildPipeRack,
+  airCooledIsland: buildAirCooledIsland,
+  ashSilo: buildAshSilo,
+  waterTreatment: buildWaterTreatment,
+  fireWaterPool: buildFireWaterPool,
+  oilTankArea: buildOilTankArea,
+  ammoniaArea: buildAmmoniaArea,
+  perimeterWall: buildPerimeterWall,
+  gateHouse: buildGateHouse,
+  roadSlab: buildRoadSlab,
+  weighBridge: buildWeighBridge,
+  coalTruck: buildCoalTruck,
+  workshop: buildWorkshop,
+  treeRow: buildTreeRow,
 };
 
-const DATA_URL = './factoryjson.json';
+const DATA_URL = new URLSearchParams(location.search).get('file') || './factoryjson.json';
 const hintEl = document.getElementById('hint');
 const errEl = document.getElementById('err');
 

@@ -159,7 +159,7 @@ npm run package    # 生成 D3Builder.app（内置运行时、three.js 与 3DM �
 
 ## 内置模型素材一览
 
-应用内置 9 个参数化整体模型素材，均可预览、加入场景并编辑基本属性：
+应用内置 31 个参数化整体模型素材（基础建筑 + 电厂工艺设施两批 + 厂区环境第三批），均可预览、加入场景并编辑基本属性：
 
 | 素材 | 预览 | 默认尺寸 | 可编辑尺寸参数 |
 |---|---|---|---|
@@ -172,6 +172,28 @@ npm run package    # 生成 D3Builder.app（内置运行时、three.js 与 3DM �
 | **干煤棚** (`coalShed`) | ![干煤棚](docs/images/preview-shed.png) | 跨度 30 m，长度 80 m，拱高 12 m | 跨度、长度、拱高 |
 | **绿地** (`grassSlab`) | ![绿地](docs/images/preview-grass.png) | 30 × 20 m，厚 0.2 m | 宽度、长度、厚度、颜色 |
 | **锅炉房** (`boilerHouse`) | ![锅炉房](docs/images/preview-boiler.png) | 36 × 24 m，4 层，层高 5 m（平屋顶） | 宽度、长度、层高（2～15）、层数 |
+| **烟囱** (`chimney`) | ![烟囱](docs/images/preview-chimney.png) | 高 180 m，底半径 9 m，顶半径 3.2 m（红白航标条带） | 高度、底部半径、顶部半径 |
+| **脱硫吸收塔** (`absorberTower`) | ![脱硫吸收塔](docs/images/preview-absorber.png) | 直径 14 m，高 38 m | 直径、高度 |
+| **烟气净化区** (`flueGasUnit`) | ![烟气净化区](docs/images/preview-fluegas.png) | 36 × 18 m，高 16 m（除尘器 + 烟道 + 引风机房） | 宽度、长度、高度 |
+| **主厂房** (`mainPowerHouse`) | ![主厂房](docs/images/preview-powerhouse.png) | 70 × 40 m，高 48 m（前低汽机房 + 后高锅炉房） | 宽度、长度、高度 |
+| **输煤栈桥** (`conveyorGallery`) | ![输煤栈桥](docs/images/preview-gallery.png) | 水平长 80 m，落差 28 m，廊宽 5 m | 水平长度、落差高度、廊道宽度 |
+| **转运站** (`transferStation`) | ![转运站](docs/images/preview-transfer.png) | 10 × 10 m，高 22 m | 宽度、长度、高度 |
+| **升压站** (`substation`) | ![升压站](docs/images/preview-substation.png) | 60 × 40 m，构架高 16 m（主变 ×3 + 构架龙门 + 控制楼） | 宽度、长度、构架高度 |
+| **热网首站** (`heatingStation`) | ![热网首站](docs/images/preview-heatstation.png) | 42 × 22 m，高 16 m（车间 + 缓冲罐 + 出口集箱） | 宽度、长度、高度 |
+| **蒸汽管廊** (`pipeRack`) | ![蒸汽管廊](docs/images/preview-piperack.png) | 长 60 m，高 6 m，宽 4 m | 长度、管廊高度、管廊宽度 |
+| **空冷岛** (`airCooledIsland`) | ![空冷岛](docs/images/preview-acc.png) | 60 × 25 m，高 18 m（平台 + 2 排风机 + 两侧管束墙） | 宽度、长度、高度 |
+| **灰库** (`ashSilo`) | ![灰库](docs/images/preview-ashsilo.png) | 直径 8 m，高 24 m（锥底筒仓 + 支腿） | 直径、高度 |
+| **化学水处理车间** (`waterTreatment`) | ![化学水处理车间](docs/images/preview-watertreat.png) | 42 × 26 m，高 12 m（车间 + 储罐群 + 集管） | 宽度、长度、高度 |
+| **消防水池** (`fireWaterPool`) | ![消防水池](docs/images/preview-firepool.png) | 30 × 20 m，池壁高 2.2 m（含水面 + 消防泵房） | 宽度、长度、池壁高度 |
+| **点火油罐区** (`oilTankArea`) | ![点火油罐区](docs/images/preview-oiltank.png) | 24 × 16 m，3 座 6 × 8 m 油罐（防火堤围堰） | 宽度、长度、油罐直径、油罐高度、油罐数量（1～6） |
+| **氨区** (`ammoniaArea`) | ![氨区](docs/images/preview-ammonia.png) | 26 × 18 m，罐径 5 m，罐高 10 m（立式 ×2 + 卧式 + 气化小间） | 宽度、长度、罐体直径、罐体高度 |
+| **围墙** (`perimeterWall`) | ![围墙](docs/images/preview-wall.png) | 长 40 m，高 2.4 m，厚 0.3 m（柱墩 + 压顶） | 长度、高度、厚度 |
+| **厂区大门** (`gateHouse`) | ![厂区大门](docs/images/preview-gate.png) | 16 × 8 m，门卫室高 4 m（门柱 + 栅栏门 + 门卫室 + 道闸） | 宽度、长度、门卫室高 |
+| **厂区道路** (`roadSlab`) | ![厂区道路](docs/images/preview-road.png) | 路长 60 m，路宽 8 m，厚 0.15 m | 路长、路宽、厚度 |
+| **地磅房** (`weighBridge`) | ![地磅房](docs/images/preview-weigh.png) | 18 × 12 m，值守室高 3.6 m（地磅台 + 引坡 + 道闸） | 宽度、长度、值守室高 |
+| **运煤卡车** (`coalTruck`) | ![运煤卡车](docs/images/preview-truck.png) | 车长 9 m，车宽 2.8 m，车高 3.4 m | 车长、车宽、车高 |
+| **检修车间** (`workshop`) | ![检修车间](docs/images/preview-workshop.png) | 30 × 18 m，高 8 m（双卷帘门） | 宽度、长度、高度 |
+| **绿化树木** (`treeRow`) | ![绿化树木](docs/images/preview-trees.png) | 排列长 20 m，5 棵，树高 6 m，冠幅半径 1.8 m | 排列长度、树木数量（1～30）、树高、冠幅半径 |
 
 各素材还支持颜色参数（墙体/屋顶/塔筒/玻璃/草色等），见右侧属性面板。
 
@@ -227,7 +249,7 @@ python3 -m http.server 8080
 ```
 D3Play/
 ├─ D3Builder.app/            # 可双击运行的 macOS 应用（内置 3DM 素材）
-├─ 3DM/                      # 模型素材目录：储煤穹顶、冷却塔、办公楼、办公楼2、厂房、地板、干煤棚、绿地、锅炉房
+├─ 3DM/                      # 模型素材目录（31 个）：基础建筑 9 个 + 电厂第一批 9 个 + 电厂第二批 6 个 + 厂区环境第三批 7 个（围墙、厂区大门、厂区道路、地磅房、运煤卡车、检修车间、绿化树木）
 ├─ app/
 │  ├─ main.js / preload.js   # Electron 主进程与预加载脚本（文件对话框、素材库、预览小窗）
 │  ├─ index.html / app.js / style.css   # 编辑器界面与交互逻辑
@@ -236,6 +258,9 @@ D3Play/
 ├─ tools/                    # 素材生成与打包脚本
 │  ├─ build-factory.mjs  build-tower.mjs  build-floor.mjs  build-grass.mjs
 │  ├─ build-dome.mjs  build-coal-shed.mjs  build-boiler-house.mjs  build-office.mjs  build-office2.mjs
+│  ├─ build-plant.mjs         # 电厂第一批素材（烟囱、脱硫吸收塔、烟气净化区、主厂房、输煤栈桥、转运站、升压站、热网首站、蒸汽管廊）
+│  ├─ build-plant2.mjs        # 电厂第二批素材（空冷岛、灰库、化学水处理车间、消防水池、点火油罐区、氨区）
+│  ├─ build-site.mjs          # 厂区环境第三批素材（围墙、厂区大门、厂区道路、地磅房、运煤卡车、检修车间、绿化树木）
 │  ├─ make-icon.py           # 生成应用图标
 │  └─ package-mac.sh         # 打包 D3Builder.app
 ├─ index.html                # 网页版场景查看器（加载 factoryjson.json）

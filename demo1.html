@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>热电厂总平面 · 3D 查看器</title>
+<style>
+  :root { --side: 240px; --topbar: 74px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1322; }
+  canvas { display: block; }
+  /* 3D 视口：位于顶部 KPI 条下方、左侧面板右侧，不与面板重叠 */
+  #view {
+    position: fixed; left: var(--side); top: var(--topbar); right: 0; bottom: 0;
+    overflow: hidden; z-index: 1; background: #c2cade;
+  }
+  #hint { display: none !important; }
+  #err {
+    position: fixed; inset: 0; z-index: 10;
+    display: none; align-items: center; justify-content: center;
+    background: #1b1e24; color: #cfd6e2;
+    font: 13px/1.9 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    text-align: center; padding: 24px;
+  }
+  #err code { color: #7fb6ff; }
+  #labels { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  /* 左侧固定面板栏：数据标签分组 + 实时告警 */
+  #sidePanel {
+    position: fixed; left: 0; top: var(--topbar); bottom: 0; width: var(--side); z-index: 6;
+    box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    background: linear-gradient(180deg, #0b1322 0%, #0d1626 60%, #0a1220 100%);
+    border-right: 1px solid rgba(90, 160, 255, .28);
+    box-shadow: 4px 0 18px rgba(0, 0, 0, .35);
+    color: #eef2f8; font: 12px/1.35 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
+  /* ===== 顶部全局 KPI 大屏条 ===== */
+  #kpiBar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 7; height: 74px;
+    display: flex; align-items: stretch; gap: 10px; padding: 8px 14px;
+    box-sizing: border-box; pointer-events: none; color: #eaf1fb;
+    background: linear-gradient(180deg, rgba(9, 15, 27, .94), rgba(12, 20, 35, .86) 70%, rgba(12, 20, 35, .72));
+    border-bottom: 1px solid rgba(90, 160, 255, .28);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .35);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #kpiBar .brand {
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 0 12px 0 2px; border-right: 1px solid rgba(255, 255, 255, .12); min-width: 172px;
+  }
+  #kpiBar .brand-title {
+    font-size: 16px; font-weight: 800; letter-spacing: .08em; white-space: nowrap;
+    background: linear-gradient(90deg, #8fd3ff, #e8f3ff 55%, #8bd9c8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #kpiBar .brand-meta { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #8ea3c2; white-space: nowrap; }
+  #kpiBar .sim-tag {
+    padding: 1px 5px; border-radius: 3px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
+    color: #ffd27a; background: rgba(255, 180, 70, .14); border: 1px solid rgba(255, 180, 70, .4);
+  }
+  #kpiBar .clock { font-variant-numeric: tabular-nums; color: #b9c9e0; }
+  #kpiGrid { flex: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; min-width: 0; }
+  .kpi {
+    position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    padding: 6px 9px 6px 11px; border-radius: 5px; min-width: 0;
+    background: linear-gradient(160deg, rgba(34, 48, 72, .82), rgba(17, 26, 42, .78));
+    border: 1px solid rgba(130, 165, 215, .18); overflow: hidden;
+  }
+  .kpi::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--accent, #4ad6ff); box-shadow: 0 0 8px var(--accent, #4ad6ff);
+  }
+  .kpi-label { font-size: 10.5px; color: #93a7c4; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-value { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; color: #f4f8ff; }
+  .kpi-value .unit { font-size: 10px; font-weight: 500; color: #9db0cb; margin-left: 3px; }
+  .kpi-sub { font-size: 10px; color: #7f93b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-sub .up { color: #5fe3a1; }
+  .kpi-sub .warn { color: #ffb454; }
+  .kpi-sub .bad { color: #ff8a8a; }
+  .kpi-spark { position: absolute; right: 6px; top: 6px; width: 46px; height: 16px; opacity: .85; }
+  .kpi-spark polyline { fill: none; stroke: var(--accent, #4ad6ff); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+  @media (max-width: 1180px) {
+    :root { --topbar: 132px; --side: 224px; }
+    #kpiGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #kpiBar { height: 132px; }
+  }
+  /* ===== 数据标签分组面板（位于左侧栏内） ===== */
+  #labelPanel {
+    flex: 0 0 auto; width: auto; box-sizing: border-box; padding: 9px 9px 10px; border-radius: 10px;
+    background: rgba(255, 255, 255, .035); color: #eef2f8;
+    border: 1px solid rgba(255, 255, 255, .12);
+  }
+  .lp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 1px 7px; margin-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+  }
+  .lp-title { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; color: #dfe9f8; }
+  .lp-mode {
+    padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; letter-spacing: .06em;
+    color: #8fd3ff; background: rgba(90, 160, 255, .14); border: 1px solid rgba(90, 160, 255, .32);
+  }
+  .lp-master { position: relative; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #b9c9e0; cursor: pointer; }
+  .lp-master input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .lp-master .track {
+    position: relative; width: 30px; height: 16px; border-radius: 999px;
+    background: #4b5260; transition: background .18s ease;
+  }
+  .lp-master .track::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+    border-radius: 50%; background: #fff; transition: transform .18s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  }
+  .lp-master input:checked + .track { background: #3d8bfd; }
+  .lp-master input:checked + .track::after { transform: translateX(14px); }
+  .lp-groups { display: flex; flex-direction: column; gap: 4px; }
+  .lp-group {
+    display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03);
+    font-size: 11px; color: #93a7c3; cursor: pointer; transition: all .15s ease;
+  }
+  .lp-group:hover { background: rgba(255, 255, 255, .08); }
+  .lp-group .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gc, #4ad6ff); flex: 0 0 auto; opacity: .5; }
+  .lp-group.on { color: #f0f6ff; border-color: rgba(110, 170, 255, .38); background: rgba(58, 108, 190, .18); }
+  .lp-group.on .dot { opacity: 1; box-shadow: 0 0 6px var(--gc, #4ad6ff); }
+  .lp-group .gname { flex: 1; white-space: nowrap; letter-spacing: .02em; }
+  .lp-group .gcount { font-size: 10px; color: #7f93ae; font-variant-numeric: tabular-nums; }
+  .lp-group.on .gcount { color: #b7cdec; }
+  .tag {
+    padding: 2px 7px 3px; border-radius: 4px;
+    background: rgba(23, 27, 35, .82); color: #f2f5fa;
+    border: 1px solid rgba(255, 255, 255, .22);
+    font: 600 11px/1.35 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: .03em; white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .32);
+    user-select: none;
+  }
+  /* ===== 厂区建筑实时数据标签（数字孪生） ===== */
+  .dl {
+    --c: #4ad6ff;
+    position: relative; min-width: 92px; padding: 4px 7px 5px 8px; border-radius: 6px;
+    background: rgba(9, 16, 28, .88); color: #eaf2ff;
+    border: 1px solid rgba(115, 155, 205, .32);
+    border-left: 2px solid var(--c);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .36);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    white-space: nowrap; user-select: none;
+  }
+  .dl-head { display: flex; align-items: center; gap: 4px; font-size: 10px; line-height: 1.25; color: #9fb4d2; }
+  .dl-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); flex: 0 0 auto; }
+  .dl-name { font-weight: 700; letter-spacing: .03em; color: #cfe0f5; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+  .dl-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; min-height: 18px; }
+  .dl-val { font-size: 13.5px; font-weight: 700; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; }
+  .dl-unit { font-size: 9px; font-weight: 500; color: #93a8c5; margin-left: 2px; }
+  .dl-spark { width: 44px; height: 16px; flex: 0 0 auto; }
+  .dl-spark polyline { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+  .dl-bars { display: flex; align-items: flex-end; gap: 1.5px; width: 42px; height: 16px; flex: 0 0 auto; }
+  .dl-bars i { flex: 1; background: var(--c); opacity: .8; border-radius: 1px 1px 0 0; min-height: 2px; }
+  .dl-ring { width: 20px; height: 20px; flex: 0 0 auto; }
+  .dl-ring circle { fill: none; stroke-width: 3; }
+  .dl-ring .bg { stroke: rgba(255, 255, 255, .14); }
+  .dl-ring .fg { stroke: var(--c); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dasharray .8s ease; }
+  .dl-level { width: 44px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; flex: 0 0 auto; }
+  .dl-level i { display: block; height: 100%; border-radius: 3px; background: var(--c); transition: width .8s ease; }
+  .dl-pill { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 700; color: #08121e; background: var(--c); flex: 0 0 auto; }
+  .dl-badge {
+    margin-left: auto; padding: 1px 4px; border-radius: 3px; font-size: 8.5px; font-weight: 700;
+    color: #0a111c; letter-spacing: .04em; flex: 0 0 auto;
+  }
+  .dl-badge.error { background: #ff7a7a; }
+  .dl-badge.warn { background: #ffb454; }
+  .dl.dl-alert.error { border-color: rgba(255, 120, 120, .55); animation: dlPulse 1.4s ease-in-out infinite; }
+  .dl.dl-alert.warn { border-color: rgba(255, 180, 84, .55); }
+  .dl.dl-focus { outline: 2px solid #fff; box-shadow: 0 0 18px var(--c); }
+  @keyframes dlPulse {
+    0%, 100% { box-shadow: 0 2px 10px rgba(0, 0, 0, .36); }
+    50% { box-shadow: 0 0 0 2px rgba(255, 110, 110, .55), 0 0 14px rgba(255, 110, 110, .45); }
+  }
+  /* ===== 实时告警列表（位于左侧栏内） ===== */
+  #alertPanel {
+    flex: 1 1 auto; min-height: 0; width: auto;
+    display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 10px; background: rgba(255, 255, 255, .035); color: #eef2f8;
+    border: 1px solid rgba(255, 255, 255, .12);
+  }
+  .ap-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, .1);
+    background: linear-gradient(180deg, rgba(170, 50, 50, .28), rgba(170, 50, 50, 0));
+  }
+  .ap-title { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; color: #ffe4e1; }
+  .ap-count {
+    padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700;
+    color: #fff; background: #d64c4c; box-shadow: 0 0 8px rgba(255, 100, 100, .5);
+  }
+  #alertList { overflow-y: auto; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .al-item {
+    position: relative; padding: 5px 7px 6px 10px; border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03);
+    cursor: pointer; transition: background .15s ease, border-color .15s ease;
+  }
+  .al-item:hover { background: rgba(255, 255, 255, .09); }
+  .al-item.active { border-color: rgba(160, 200, 255, .55); background: rgba(60, 110, 190, .18); }
+  .al-item::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--lc, #ffb454); }
+  .al-item.error { --lc: #ff7a7a; }
+  .al-item.warn { --lc: #ffb454; }
+  .al-top { display: flex; align-items: center; gap: 5px; }
+  .al-level { font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px; color: #0b1220; background: var(--lc); flex: 0 0 auto; }
+  .al-target { font-weight: 700; font-size: 11px; color: #e6eefb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .al-time { margin-left: auto; font-size: 9.5px; color: #7087a5; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .al-issue { margin-top: 1px; font-size: 11px; color: #dbe6f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .al-item.error .al-issue { color: #ffc9c4; }
+  .al-detail { margin-top: 1px; font-size: 10px; color: #8fa4c1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="kpiBar"></div>
+<div id="view"></div>
+<aside id="sidePanel">
+  <div id="labelPanel">
+    <div class="lp-head">
+      <span class="lp-title">数据标签分组</span>
+      <span class="lp-mode">单选</span>
+    </div>
+    <div class="lp-groups" id="labelGroups"></div>
+  </div>
+  <div id="alertPanel">
+    <div class="ap-head">
+      <span class="ap-title">实时告警</span>
+      <span class="ap-count" id="alertCount">0</span>
+    </div>
+    <div id="alertList"></div>
+  </div>
+</aside>
+<div id="hint">正在加载 demo1.json …</div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { setupEnvironment, applyTransform } from './app/kernel/build.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './app/kernel/models.js';
+
+/* 模型类型 → 参数化生成器（与 D3Builder 相同的渲染内核） */
+const BUILDERS = {
+  factoryModel: buildFactoryModel,
+  coolingTower: buildCoolingTower,
+  floorSlab: buildFloorSlab,
+  coalDome: buildCoalDome,
+  grassSlab: buildGrassSlab,
+  coalShed: buildCoalShed,
+  boilerHouse: buildBoilerHouse,
+  officeBuilding: buildOfficeBuilding,
+  officeBlock: buildOfficeBlock,
+  chimney: buildChimney,
+  absorberTower: buildAbsorberTower,
+  flueGasUnit: buildFlueGasUnit,
+  mainPowerHouse: buildMainPowerHouse,
+  conveyorGallery: buildConveyorGallery,
+  transferStation: buildTransferStation,
+  substation: buildSubstation,
+  heatingStation: buildHeatingStation,
+  pipeRack: buildPipeRack,
+  airCooledIsland: buildAirCooledIsland,
+  ashSilo: buildAshSilo,
+  waterTreatment: buildWaterTreatment,
+  fireWaterPool: buildFireWaterPool,
+  oilTankArea: buildOilTankArea,
+  ammoniaArea: buildAmmoniaArea,
+  perimeterWall: buildPerimeterWall,
+  gateHouse: buildGateHouse,
+  roadSlab: buildRoadSlab,
+  weighBridge: buildWeighBridge,
+  coalTruck: buildCoalTruck,
+  workshop: buildWorkshop,
+  treeRow: buildTreeRow,
+};
+
+/* 素材类型 → 中文标签名 */
+const TYPE_LABELS = {
+  factoryModel: '厂房', coolingTower: '冷却塔', floorSlab: '地板', coalDome: '储煤穹顶',
+  grassSlab: '绿地', coalShed: '干煤棚', boilerHouse: '锅炉房', officeBuilding: '办公楼',
+  officeBlock: '办公楼 2', chimney: '烟囱', absorberTower: '脱硫吸收塔', flueGasUnit: '烟气净化区',
+  mainPowerHouse: '主厂房', conveyorGallery: '输煤栈桥', transferStation: '转运站', substation: '升压站',
+  heatingStation: '热网首站', pipeRack: '蒸汽管廊', airCooledIsland: '空冷岛', ashSilo: '灰库',
+  waterTreatment: '化学水处理车间', fireWaterPool: '消防水池', oilTankArea: '点火油罐区', ammoniaArea: '氨区',
+  perimeterWall: '围墙', gateHouse: '厂区大门', roadSlab: '厂区道路', weighBridge: '地磅房',
+  coalTruck: '运煤卡车', workshop: '检修车间', treeRow: '绿化树木',
+};
+const LABEL_GAP = 6; // 标签高出模型顶部的距离（m）
+
+/* ============================================================
+ * 顶部全局 KPI 大屏条（模拟数据）
+ * ============================================================ */
+function initKpiBar() {
+  const bar = document.getElementById('kpiBar');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const fmt = (v, d = 0) => Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // 指标定义：init 初始值；noise 每次刷新波动幅度；spark 是否显示迷你趋势线
+  const M = {
+    genPower:  { label: '总发电功率', unit: 'MW', init: 1926.4, noise: 9, decimals: 0, accent: '#4ad6ff', spark: true, sub: () => `负荷率 ${(M.genPower.cur / 2000 * 100).toFixed(1)}% · 4 台机组运行` },
+    genDay:    { label: '今日发电量', unit: 'MWh', init: 38426, noise: 28, decimals: 0, accent: '#6fa8ff', drift: 26, sub: () => `<span class="up">▲ 2.4%</span> 较昨日同期` },
+    heat:      { label: '供热负荷', unit: 'MW', init: 862, noise: 6, decimals: 0, accent: '#ffb454', spark: true, sub: () => `≈ ${fmt(M.heat.cur * 3.6)} GJ/h · 供/回水 118/58 ℃` },
+    coalRate:  { label: '供电煤耗', unit: 'g/kWh', init: 286.4, noise: 0.6, decimals: 1, accent: '#ffd666', sub: () => `<span class="up">▼ 4.6 g</span> 优于年度基准` },
+    auxRate:   { label: '厂用电率', unit: '%', init: 5.82, noise: 0.05, decimals: 2, accent: '#c39bff', sub: () => `目标 ≤ 6.0% · 辅机运行正常` },
+    coalStock: { label: '煤炭库存', unit: 't', init: 48600, noise: 120, decimals: 0, accent: '#e6c07b', sub: () => `可用 12.4 天 · 今日进煤 7,860 t` },
+    emission:  { label: '环保排放', unit: '', init: 100, noise: 0, decimals: 0, accent: '#5fe3a1', fixed: '100%', sub: () => `<span class="up">●</span> SO₂ 18.2 · NOₓ 32.5 · 尘 4.1 mg/m³` },
+    alarm:     { label: '设备与告警', unit: '项告警', init: 6, noise: 0, decimals: 0, accent: '#ff7b7b', fixed: '6', sub: () => `<span class="bad">严重 2 · 预警 4</span> · 运行 138 · 检修 3` },
+  };
+  const keys = Object.keys(M);
+  const hist = {};
+  for (const k of keys) {
+    const m = M[k]; m.cur = m.init;
+    m.hist = Array.from({ length: 16 }, () => m.init * rnd(0.992, 1.008));
+    hist[k] = m.hist;
+  }
+
+  // 左上品牌区
+  const brand = document.createElement('div');
+  brand.className = 'brand';
+  brand.innerHTML = `
+    <div class="brand-title">热电厂数字孪生大屏</div>
+    <div class="brand-meta"><span class="sim-tag">模拟数据</span><span class="clock" id="kpiClock">--:--:--</span></div>`;
+  bar.appendChild(brand);
+  const grid = document.createElement('div');
+  grid.id = 'kpiGrid';
+  bar.appendChild(grid);
+
+  // KPI 卡片
+  for (const k of keys) {
+    const m = M[k];
+    const el = document.createElement('div');
+    el.className = 'kpi'; el.style.setProperty('--accent', m.accent); el.dataset.key = k;
+    el.innerHTML = `
+      <div class="kpi-label">${m.label}</div>
+      <div class="kpi-value"><span class="v"></span>${m.unit ? `<span class="unit">${m.unit}</span>` : ''}</div>
+      <div class="kpi-sub"></div>
+      ${m.spark ? `<svg class="kpi-spark" viewBox="0 0 46 16" preserveAspectRatio="none"><polyline points=""/></svg>` : ''}`;
+    grid.appendChild(el);
+    m.el = el;
+  }
+
+  function render() {
+    for (const k of keys) {
+      const m = M[k], el = m.el;
+      el.querySelector('.v').textContent = m.fixed ?? fmt(m.cur, m.decimals);
+      el.querySelector('.kpi-sub').innerHTML = typeof m.sub === 'function' ? m.sub() : (m.sub || '');
+      if (m.spark) {
+        const h = m.hist, min = Math.min(...h), max = Math.max(...h), span = max - min || 1;
+        const pts = h.map((v, i) => `${(i / (h.length - 1) * 46).toFixed(1)},${(15 - (v - min) / span * 13).toFixed(1)}`).join(' ');
+        el.querySelector('.kpi-spark polyline').setAttribute('points', pts);
+      }
+    }
+  }
+
+  function tickClock() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const clock = document.getElementById('kpiClock');
+    if (clock) clock.textContent = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+
+  // 模拟实时刷新
+  function tickData() {
+    for (const k of keys) {
+      const m = M[k];
+      if (m.fixed) continue;
+      let v = m.cur + (k === 'genDay' ? m.drift : 0) + rnd(-m.noise, m.noise);
+      if (k === 'genPower') v = Math.max(1880, Math.min(1998, v));
+      if (k === 'heat') v = Math.max(800, Math.min(930, v));
+      if (k === 'coalRate') v = Math.max(283, Math.min(290, v));
+      if (k === 'auxRate') v = Math.max(5.6, Math.min(6.05, v));
+      if (k === 'coalStock') v = Math.max(46500, Math.min(50500, v + rnd(-60, 180)));
+      m.cur = v;
+      m.hist.push(v); m.hist.shift();
+    }
+    render();
+  }
+  render(); tickClock();
+  setInterval(tickClock, 1000);
+  setInterval(tickData, 1800);
+}
+initKpiBar();
+
+/* ============================================================
+ * 厂区建筑实时数据标签（模拟实时数据 + 微型图表）
+ * ============================================================ */
+// chart: ring 环形占比 / level 液位条 / spark 趋势折线 / bars 柱状 / pill 状态徽标
+const LIVE_SPECS = {
+  mainPowerHouse:  { chart: 'ring',  unit: 'MW',     base: 480,   noise: 7,    dec: 0, min: 420, max: 500, color: '#4ad6ff', pctOf: 500 },
+  boilerHouse:     { chart: 'ring',  unit: 't/h',    base: 35,    noise: 1,    dec: 0, min: 28,  max: 45,  color: '#ffb454', pctOf: 45 },
+  chimney:         { chart: 'spark', unit: 'mg/m³',  base: 18.5,  noise: 1.2,  dec: 1, min: 11,  max: 30,  color: '#5fe3a1' },
+  absorberTower:   { chart: 'ring',  unit: '%',      base: 98.6,  noise: 0.18, dec: 1, min: 97,  max: 99.6, color: '#5fe3a1', pctSelf: true },
+  flueGasUnit:     { chart: 'ring',  unit: '%',      base: 99.5,  noise: 0.12, dec: 1, min: 98.5, max: 99.9, color: '#74e0b0', pctSelf: true },
+  coolingTower:    { chart: 'spark', unit: '℃',      base: 31.8,  noise: 0.45, dec: 1, min: 28,  max: 35,  color: '#4ad6ff' },
+  airCooledIsland: { chart: 'spark', unit: 'kPa',    base: 11.8,  noise: 0.28, dec: 1, min: 9,   max: 15,  color: '#6fa8ff' },
+  factoryModel:    { chart: 'spark', unit: 't/h',    base: 4600,  noise: 70,   dec: 0, min: 4200, max: 5000, color: '#4ad6ff' },
+  coalDome:        { chart: 'level', unit: '%',      base: 62,    noise: 1.2,  dec: 0, min: 15,  max: 96,  color: '#e6c07b' },
+  coalShed:        { chart: 'level', unit: '%',      base: 55,    noise: 1.5,  dec: 0, min: 10,  max: 95,  color: '#e6c07b' },
+  transferStation: { chart: 'spark', unit: 't/h',    base: 520,   noise: 18,   dec: 0, min: 400, max: 620, color: '#ffd666' },
+  conveyorGallery: { chart: 'spark', unit: 't/h',    base: 480,   noise: 16,   dec: 0, min: 380, max: 580, color: '#ffd666' },
+  weighBridge:     { chart: 'bars',  unit: '车',     base: 86,    noise: 3,    dec: 0, min: 60,  max: 120, color: '#6fa8ff' },
+  coalTruck:       { chart: 'level', unit: 't',      base: 38,    noise: 0.6,  dec: 0, min: 28,  max: 45,  color: '#e6c07b', pctOf: 45 },
+  substation:      { chart: 'ring',  unit: '%',      base: 86,    noise: 0.9,  dec: 0, min: 60,  max: 98,  color: '#c39bff', pctSelf: true },
+  heatingStation:  { chart: 'spark', unit: 'MW',     base: 285,   noise: 6,    dec: 0, min: 220, max: 330, color: '#ffb454' },
+  pipeRack:        { chart: 'spark', unit: 'MPa',    base: 1.15,  noise: 0.03, dec: 2, min: 0.95, max: 1.3, color: '#ffb454' },
+  waterTreatment:  { chart: 'spark', unit: 't/h',    base: 178,   noise: 4,    dec: 0, min: 150, max: 200, color: '#5fb8ff' },
+  fireWaterPool:   { chart: 'level', unit: '%',      base: 88,    noise: 0.5,  dec: 0, min: 70,  max: 98,  color: '#4ad6ff' },
+  ashSilo:         { chart: 'level', unit: '%',      base: 58,    noise: 1.6,  dec: 0, min: 20,  max: 95,  color: '#b9c2cc' },
+  ammoniaArea:     { chart: 'level', unit: '%',      base: 46,    noise: 0.8,  dec: 0, min: 20,  max: 80,  color: '#ffd666' },
+  oilTankArea:     { chart: 'level', unit: '%',      base: 64,    noise: 0.6,  dec: 0, min: 25,  max: 90,  color: '#ffb454' },
+  officeBuilding:  { chart: 'ring',  unit: '人',     base: 326,   noise: 4,    dec: 0, min: 250, max: 420, color: '#8fd3ff', pctBase: 78, pctNoise: 2 },
+  officeBlock:     { chart: 'ring',  unit: '人',     base: 124,   noise: 3,    dec: 0, min: 60,  max: 220, color: '#8fd3ff', pctBase: 72, pctNoise: 3 },
+  workshop:        { chart: 'ring',  unit: '%',      base: 97.2,  noise: 0.25, dec: 1, min: 95,  max: 99,  color: '#9db8ff', pctSelf: true },
+  gateHouse:       { chart: 'bars',  unit: '车',     base: 142,   noise: 4,    dec: 0, min: 100, max: 190, color: '#6fa8ff' },
+  perimeterWall:   { chart: 'pill',  unit: '',       base: 0,     noise: 0,    dec: 0, min: 0,   max: 0,   color: '#5fe3a1', pill: '周界正常' },
+  roadSlab:        { chart: 'spark', unit: '辆/h',   base: 38,    noise: 4,    dec: 0, min: 18,  max: 65,  color: '#8fd3ff' },
+  grassSlab:       { chart: 'spark', unit: 'dB',     base: 52,    noise: 1.8,  dec: 0, min: 44,  max: 62,  color: '#7fd6a8' },
+  treeRow:         { chart: 'level', unit: '%',      base: 46,    noise: 1.8,  dec: 0, min: 25,  max: 75,  color: '#6fcf8e' },
+  floorSlab:       { chart: 'spark', unit: 'm/s',    base: 3.2,   noise: 0.35, dec: 1, min: 1.5,  max: 6,   color: '#8fd3ff' },
+};
+const liveLabels = [];
+const RING_C = 2 * Math.PI * 8;
+
+/* 标签分组：按系统分类，支持批量打开 / 关闭 */
+const LABEL_GROUPS = [
+  { key: 'power', name: '生产机组',       color: '#4ad6ff', types: ['mainPowerHouse', 'boilerHouse', 'coolingTower', 'airCooledIsland', 'factoryModel'] },
+  { key: 'env',   name: '环保设施',       color: '#5fe3a1', types: ['chimney', 'absorberTower', 'flueGasUnit', 'ashSilo', 'ammoniaArea'] },
+  { key: 'fuel',  name: '燃料输煤',       color: '#ffd666', types: ['coalDome', 'coalShed', 'transferStation', 'conveyorGallery', 'weighBridge', 'coalTruck'] },
+  { key: 'util',  name: '电气供热与水务', color: '#c39bff', types: ['substation', 'heatingStation', 'pipeRack', 'waterTreatment', 'fireWaterPool', 'oilTankArea'] },
+  { key: 'admin', name: '厂前区配套',     color: '#8fd3ff', types: ['officeBuilding', 'officeBlock', 'workshop', 'gateHouse'] },
+  { key: 'site',  name: '厂区环境',       color: '#7fd6a8', types: ['roadSlab', 'perimeterWall', 'grassSlab', 'treeRow', 'floorSlab'] },
+];
+const TYPE_GROUP = {};
+for (const g of LABEL_GROUPS) for (const t of g.types) TYPE_GROUP[t] = g.key;
+
+let labelPanelApi = null;
+function initLabelPanel() {
+  const box = document.getElementById('labelGroups');
+  const on = {};
+  for (const g of LABEL_GROUPS) {
+    on[g.key] = false;
+    const count = liveLabels.filter((st) => st.group === g.key).length;
+    const row = document.createElement('div');
+    row.className = 'lp-group';
+    row.style.setProperty('--gc', g.color);
+    row.title = `点击显示「${g.name}」标签（一次只显示一组，再点一次关闭）`;
+    row.innerHTML = `<span class="dot"></span><span class="gname">${g.name}</span><span class="gcount">${count}</span>`;
+    row.addEventListener('click', () => {
+      const turnOn = !on[g.key];
+      // 单选：打开本组时自动关闭其它分组；再点本组则全部关闭
+      for (const other of LABEL_GROUPS) on[other.key] = false;
+      on[g.key] = turnOn;
+      sync();
+    });
+    g.row = row;
+    box.appendChild(row);
+  }
+  function sync() {
+    for (const g of LABEL_GROUPS) {
+      g.row.classList.toggle('on', !!on[g.key]);
+      g.row.classList.toggle('off', !on[g.key]);
+    }
+    let any = false;
+    for (const st of liveLabels) {
+      const visible = !!on[st.group];
+      if (st.labelObj) st.labelObj.visible = visible; // CSS2DRenderer 以 object.visible 为准
+      if (visible) any = true;
+    }
+    labelRenderer.domElement.style.display = any ? 'block' : 'none';
+  }
+  labelPanelApi = {
+    showGroup(key) {
+      for (const other of LABEL_GROUPS) on[other.key] = false;
+      on[key] = true;
+      sync();
+    },
+  };
+  sync();
+}
+const liveFmt = (v, d) => Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function dataLabelName(inst) {
+  const base = TYPE_LABELS[inst.type] || inst.type;
+  const nm = inst.name || '';
+  const lead = /^(\d+)#/.exec(nm);
+  if (lead) return `${lead[1]}#${base}`;
+  const tail = /(\d+)\s*$/.exec(nm);
+  if (tail) return `${base}${tail[1]}`;
+  return base;
+}
+
+function createLiveLabel(inst) {
+  const spec = LIVE_SPECS[inst.type] || { chart: 'pill', unit: '', base: 0, noise: 0, dec: 0, color: '#8fd3ff', pill: '运行' };
+  const el = document.createElement('div');
+  el.className = 'dl';
+  el.style.setProperty('--c', spec.color);
+  el.style.display = 'none';
+  const chartHTML = {
+    ring:  '<svg class="dl-ring" viewBox="0 0 24 24"><circle class="bg" cx="12" cy="12" r="8"/><circle class="fg" cx="12" cy="12" r="8"/></svg>',
+    level: '<div class="dl-level"><i></i></div>',
+    spark: '<svg class="dl-spark" viewBox="0 0 44 16" preserveAspectRatio="none"><polyline points=""/></svg>',
+    bars:  '<div class="dl-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div>',
+    pill:  '<span class="dl-pill"></span>',
+  }[spec.chart] || '';
+  el.innerHTML = `<div class="dl-head"><span class="dl-dot"></span><span class="dl-name">${dataLabelName(inst)}</span></div>
+    <div class="dl-row"><span class="dl-val"></span>${chartHTML}</div>`;
+
+  const variance = 0.94 + Math.random() * 0.12;
+  const st = {
+    type: inst.type, group: TYPE_GROUP[inst.type] || 'power', spec, el,
+    instName: inst.name || '', labelName: dataLabelName(inst),
+    cur: spec.base * variance,
+    pct: spec.pctBase != null ? spec.pctBase : 0,
+    hist: Array.from({ length: 14 }, () => spec.base * variance * (0.992 + Math.random() * 0.016)),
+    barVals: Array.from({ length: 6 }, () => 0.3 + Math.random() * 0.7),
+    valEl: el.querySelector('.dl-val'),
+  };
+  if (spec.pctBase != null) st.pct = spec.pctBase;
+  if (spec.chart === 'pill') {
+    el.querySelector('.dl-pill').textContent = spec.pill || '正常';
+    st.valEl.textContent = '安全';
+    st.valEl.style.fontSize = '11px';
+    st.valEl.style.color = '#b9f3d5';
+    st.valEl.style.fontWeight = '600';
+    return st;
+  }
+  if (spec.chart === 'ring') st.ring = el.querySelector('.dl-ring .fg');
+  if (spec.chart === 'level') st.level = el.querySelector('.dl-level i');
+  if (spec.chart === 'spark') st.poly = el.querySelector('.dl-spark polyline');
+  if (spec.chart === 'bars') st.bars = Array.from(el.querySelectorAll('.dl-bars i'));
+
+  const ev = (a, b) => a + Math.random() * (b - a);
+  if (spec.pctBase != null) st.pct = spec.pctBase;
+  st.ev = ev;
+  updateLiveLabel(st, true);
+  return st;
+}
+
+function updateLiveLabel(st, first) {
+  const { spec } = st;
+  if (spec.chart === 'pill') return;
+  const across = Number.isFinite(spec.pctNoise) ? (first ? spec.pctBase : spec.pct + st.ev(-spec.pctNoise, spec.pctNoise)) : 0;
+  let val = first ? st.cur : st.cur + st.ev(-spec.noise, spec.noise);
+  if (spec.type === 'genDay') val += 10;
+  val = Math.max(spec.min, Math.min(spec.max, val));
+  st.cur = val;
+  let pct = 0;
+  if (spec.pctSelf) pct = val;
+  else if (spec.pctBase != null) pct = Math.max(5, Math.min(100, across));
+  else if (spec.pctOf) pct = val / spec.pctOf * 100;
+  if (spec.pctBase != null) st.pct = pct;
+
+  st.valEl.innerHTML = `${liveFmt(val, spec.dec)}${spec.unit ? `<span class="dl-unit">${spec.unit}</span>` : ''}`;
+
+  if (spec.chart === 'ring') {
+    const len = RING_C * Math.max(0, Math.min(1, pct / 100));
+    st.ring.setAttribute('stroke-dasharray', `${len.toFixed(2)} ${RING_C.toFixed(2)}`);
+  } else if (spec.chart === 'level') {
+    st.level.style.width = `${Math.max(2, Math.min(100, pct)).toFixed(1)}%`;
+  } else if (spec.chart === 'spark') {
+    st.hist.push(val); st.hist.shift();
+    const mn = Math.min(...st.hist), mx = Math.max(...st.hist), span = mx - mn || 1;
+    st.poly.setAttribute('points', st.hist.map((v, i) => `${(i / (st.hist.length - 1) * 44).toFixed(1)},${(15 - (v - mn) / span * 13).toFixed(1)}`).join(' '));
+  } else if (spec.chart === 'bars') {
+    st.barVals = st.barVals.map((v, i) => {
+      if (i === 0 && !first) return v; // 首列代表基线
+      return Math.max(0.15, Math.min(1, v + st.ev(-0.12, 0.12)));
+    });
+    st.bars.forEach((b, i) => { b.style.height = `${(st.barVals[i] * 100).toFixed(0)}%`; });
+  }
+}
+
+/* ============================================================
+ * 异常模拟数据 + 右侧告警列表（点击定位到告警点）
+ * ============================================================ */
+let flyAnim = null;
+
+function focusOnState(st) {
+  if (!st || !st.worldPos) return;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const dist = Math.max(80, Math.min(720, st.focusDist || 140));
+  const toPos = st.worldPos.clone().addScaledVector(dir, dist);
+  flyAnim = {
+    t0: performance.now(), dur: 760,
+    fromPos: camera.position.clone(), toPos,
+    fromTarget: controls.target.clone(), toTarget: st.worldPos.clone(),
+  };
+}
+
+function initAlerts() {
+  const listEl = document.getElementById('alertList');
+  const countEl = document.getElementById('alertCount');
+  if (!listEl) return;
+
+  // 6 条异常告警：override 覆盖该建筑原模拟规格，使数值真正“不正常”
+  const ALERT_DEFS = [
+    { level: 'error', type: 'chimney', name: '2#烟囱', issue: 'SO₂ 排放浓度超标', detail: '实测 36.8 mg/m³ · 限值 35 mg/m³',
+      override: { base: 36.8, noise: 1.0, dec: 1, min: 34.5, max: 39.5, color: '#ff7a7a' } },
+    { level: 'error', type: 'coolingTower', name: '4#冷却塔', issue: '出水温度偏高', detail: '实测 36.4 ℃ · 报警阈值 35 ℃',
+      override: { base: 36.4, noise: 0.4, dec: 1, min: 35.4, max: 38.2, color: '#ff7a7a' } },
+    { level: 'warn', type: 'ashSilo', name: '灰库 7', issue: '灰库料位偏高', detail: '当前料位 92% · 高料位阈值 85%',
+      override: { base: 91.5, noise: 0.8, dec: 0, min: 88, max: 95, color: '#ffb454' } },
+    { level: 'warn', type: 'mainPowerHouse', name: '3#主厂房', issue: '机组负荷超限', detail: '有功 519 MW · 额定 500 MW',
+      override: { base: 519, noise: 5, dec: 0, min: 505, max: 532, color: '#ffb454' } },
+    { level: 'warn', type: 'coalDome', name: '储煤穹顶 6', issue: '存煤低位预警', detail: '料位 16% · 低料位阈值 20%',
+      override: { base: 16, noise: 0.8, dec: 0, min: 12, max: 19, color: '#ffb454' } },
+    { level: 'warn', type: 'absorberTower', name: '4#脱硫吸收塔', issue: '脱硫效率偏低', detail: '效率 93.8% · 控制值 ≥ 96%',
+      override: { base: 93.8, noise: 0.25, dec: 1, min: 92.5, max: 95, color: '#ffb454' } },
+  ];
+
+  const now = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  let total = 0;
+
+  ALERT_DEFS.forEach((def, idx) => {
+    const st = liveLabels.find((x) => x.type === def.type && (x.instName || '').includes(def.name));
+    if (!st) { console.warn('[alert] 未找到对象:', def.type, def.name); return; }
+    total++;
+
+    // 覆盖该标签的模拟数据规格 → 进入异常数值
+    st.spec = { ...st.spec, ...def.override };
+    st.cur = def.override.base;
+    st.hist = Array.from({ length: 14 }, () => def.override.base * (0.996 + Math.random() * 0.008));
+    st.el.classList.add('dl-alert', def.level);
+    st.el.style.setProperty('--c', def.override.color);
+    const badge = document.createElement('span');
+    badge.className = `dl-badge ${def.level}`;
+    badge.textContent = def.level === 'error' ? '严重' : '预警';
+    st.el.querySelector('.dl-head').appendChild(badge);
+    st.alertInfo = def;
+    updateLiveLabel(st, true);
+
+    // 构建右侧告警项
+    const t = new Date(now.getTime() - (idx * 3 + 1) * 60000 - Math.floor(Math.random() * 35) * 1000);
+    const timeStr = `${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())}`;
+    const item = document.createElement('div');
+    item.className = `al-item ${def.level}`;
+    item.title = `${st.labelName} · ${def.issue}\n${def.detail}\n点击定位到该告警点`;
+    item.innerHTML = `
+      <div class="al-top">
+        <span class="al-level">${def.level === 'error' ? '严重' : '预警'}</span>
+        <span class="al-target">${st.labelName}</span>
+        <span class="al-time">${timeStr}</span>
+      </div>
+      <div class="al-issue">${def.issue}</div>
+      <div class="al-detail">${def.detail}</div>`;
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.al-item').forEach((e) => e.classList.remove('active'));
+      item.classList.add('active');
+      // 自动切到该建筑所属分组，保证标签可见
+      if (st.group && labelPanelApi) labelPanelApi.showGroup(st.group);
+      focusOnState(st);
+      st.el.classList.add('dl-focus');
+      setTimeout(() => st.el.classList.remove('dl-focus'), 2600);
+    });
+    listEl.appendChild(item);
+  });
+  countEl.textContent = String(total);
+}
+
+function startLiveLabels() {
+  setInterval(() => { for (const st of liveLabels) updateLiveLabel(st, false); }, 2000);
+}
+
+const DATA_URL = new URLSearchParams(location.search).get('file') || './demo1.json';
+const hintEl = document.getElementById('hint');
+const errEl = document.getElementById('err');
+
+/* ============================================================
+ * 基础环境
+ * ============================================================ */
+const viewEl = document.getElementById('view');
+const viewW = () => viewEl.clientWidth || window.innerWidth;
+const viewH = () => viewEl.clientHeight || window.innerHeight;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(viewW(), viewH());
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewEl.appendChild(renderer.domElement);
+
+// 模型顶部标签层（CSS2D），同样只覆盖右侧 3D 视口
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(viewW(), viewH());
+labelRenderer.domElement.id = 'labels';
+viewEl.appendChild(labelRenderer.domElement);
+
+// 标签分组面板在全部标签创建完成后初始化（默认全部关闭）
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, viewW() / viewH(), 0.5, 4000);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 1.6;
+controls.maxDistance = 3000;
+
+let baseFov = 26;
+
+function updateFov() {
+  const aspect = camera.aspect || 1;
+  // 窄窗口时保持水平视野不变，避免画面被左右裁切
+  const factor = Math.max(1, (1024 / 606) / aspect);
+  camera.fov = 2 * Math.atan(Math.tan((baseFov * Math.PI / 180) / 2) * factor) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+
+function applyViewportSize() {
+  const w = viewW(), h = viewH();
+  if (!w || !h) return;
+  camera.aspect = w / h;
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+  updateFov();
+}
+window.addEventListener('resize', applyViewportSize);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(applyViewportSize).observe(viewEl);
+applyViewportSize();
+
+renderer.setAnimationLoop(() => {
+  if (flyAnim) {
+    const t = Math.min(1, (performance.now() - flyAnim.t0) / flyAnim.dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    camera.position.lerpVectors(flyAnim.fromPos, flyAnim.toPos, e);
+    controls.target.lerpVectors(flyAnim.fromTarget, flyAnim.toTarget, e);
+    if (t >= 1) flyAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+
+function showError(title, detail) {
+  errEl.style.display = 'flex';
+  errEl.innerHTML = `<div><div style="font-size:15px;color:#fff;font-weight:600;margin-bottom:8px">${title}</div>${detail}</div>`;
+  hintEl.textContent = '';
+}
+
+/* ============================================================
+ * 加载 demo1.json → 按数据生成 3D 模型（热电厂总平面）
+ * ============================================================ */
+async function boot() {
+  let spec;
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    spec = await res.json();
+  } catch (err) {
+    showError('无法读取 demo1.json', `原因：${err.message}<br/>请通过本地 HTTP 服务打开本页面（例如在项目目录执行 <code>python3 -m http.server 8080</code>，再访问 <code>http://localhost:8080/demo1.html</code>），<br/>并确认 <code>demo1.json</code> 与本页面在同一目录。`);
+    return;
+  }
+
+  // 环境：背景渐变 / 灯光 / 镜面地坪（来自 JSON 的 environment）
+  setupEnvironment(spec, scene);
+
+  // 模型：遍历 instances，按 type 调用对应生成器并应用位置/旋转
+  const root = new THREE.Group();
+  root.name = spec.meta?.name || '场景';
+  const counts = {};
+  for (const inst of spec.instances || []) {
+    const build = BUILDERS[inst.type];
+    if (!build) {
+      console.warn('[scene] 跳过不支持的模型类型:', inst.type);
+      continue;
+    }
+    const obj = build(inst.params || {});
+    obj.name = inst.name || obj.name;
+    applyTransform(obj, inst.transform || {});
+    obj.userData.entityId = inst.id;
+    root.add(obj);
+    counts[inst.type] = (counts[inst.type] || 0) + 1;
+
+    // 顶部实时数据标签：位于该素材模型包围盒顶面之上 LABEL_GAP 米
+    obj.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(obj);
+    if (!bbox.isEmpty()) {
+      const c = bbox.getCenter(new THREE.Vector3());
+      const live = createLiveLabel(inst);
+      const bs = bbox.getSize(new THREE.Vector3());
+      live.worldPos = new THREE.Vector3(c.x, (bbox.min.y + bbox.max.y) * 0.5, c.z);
+      live.focusDist = Math.max(80, Math.max(bs.x, bs.y, bs.z) * 3.4);
+      liveLabels.push(live);
+      const label = new CSS2DObject(live.el);
+      label.position.set(c.x, bbox.max.y + LABEL_GAP, c.z);
+      label.visible = false; // 默认隐藏，由分组面板控制
+      live.labelObj = label;
+      root.add(label);
+    }
+  }
+  scene.add(root);
+
+  // 相机：沿用 JSON 机位的观察方向，并按全部模型的包围盒自动取景
+  const c = spec.camera || { fov: 26, position: [30, 22, 26], target: [0, 3, 0] };
+  baseFov = c.fov ?? 26;
+  camera.near = c.near ?? 0.5;
+  camera.far = Math.max(c.far ?? 400, 4000);
+  const dir = new THREE.Vector3(...(c.position || [30, 22, 26]))
+    .sub(new THREE.Vector3(...(c.target || [0, 3, 0])));
+  if (dir.lengthSq() < 1e-6) dir.set(1, 0.7, 1);
+  dir.normalize();
+
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) {
+    camera.position.set(...(c.position || [30, 22, 26]));
+    controls.target.set(...(c.target || [0, 3, 0]));
+  } else {
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    // 用包围盒半对角线作为外接球半径，宽幅场地 + 高层建筑也能完整入画
+    const radius = Math.sqrt(size.x * size.x + size.y * size.y + size.z * size.z) * 0.5;
+    const vFov = (baseFov * Math.PI) / 180;
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const dist = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.02;
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir, dist);
+    controls.maxDistance = Math.max(600, dist * 3);
+  }
+  controls.update();
+  updateFov();
+
+  hintEl.textContent = ''; // 大屏底部不展示加载统计信息
+  initLabelPanel();
+  initAlerts();
+  window.__scene = { spec, root, camera, controls, renderer, scene };
+  startLiveLabels();
+}
+
+boot();
+</script>
+</body>
+</html>
