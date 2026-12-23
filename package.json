@@ -1,0 +1,22 @@
+{
+  "name": "d3builder",
+  "version": "1.0.0",
+  "description": "3D 图形属性编辑器（Electron + three.js）",
+  "main": "app/main.js",
+  "scripts": {
+    "test": "echo \"ok\"",
+    "start": "electron .",
+    "build:data": "node tools/build-factory.mjs",
+    "package": "bash tools/package-mac.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "productName": "D3Builder",
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

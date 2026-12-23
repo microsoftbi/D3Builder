@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D 场景 · Three.js 查看器</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c2cade; }
+  canvas { display: block; }
+  #hint {
+    position: fixed; left: 16px; bottom: 14px; z-index: 5;
+    font: 12px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: rgba(40, 46, 60, .6); letter-spacing: .04em;
+    user-select: none; pointer-events: none;
+  }
+  #err {
+    position: fixed; inset: 0; z-index: 10;
+    display: none; align-items: center; justify-content: center;
+    background: #1b1e24; color: #cfd6e2;
+    font: 13px/1.9 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    text-align: center; padding: 24px;
+  }
+  #err code { color: #7fb6ff; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hint">正在加载 factoryjson.json …</div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { setupEnvironment, applyTransform } from './app/kernel/build.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock } from './app/kernel/models.js';
+
+/* 模型类型 → 参数化生成器（与 D3Builder 相同的渲染内核） */
+const BUILDERS = {
+  factoryModel: buildFactoryModel,
+  coolingTower: buildCoolingTower,
+  floorSlab: buildFloorSlab,
+  coalDome: buildCoalDome,
+  grassSlab: buildGrassSlab,
+  coalShed: buildCoalShed,
+  boilerHouse: buildBoilerHouse,
+  officeBuilding: buildOfficeBuilding,
+  officeBlock: buildOfficeBlock,
+};
+
+const DATA_URL = './factoryjson.json';
+const hintEl = document.getElementById('hint');
+const errEl = document.getElementById('err');
+
+/* ============================================================
+ * 基础环境
+ * ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, window.innerWidth / window.innerHeight, 0.5, 4000);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 1.6;
+controls.maxDistance = 3000;
+
+let baseFov = 26;
+
+function updateFov() {
+  const aspect = camera.aspect || 1;
+  // 窄窗口时保持水平视野不变，避免画面被左右裁切
+  const factor = Math.max(1, (1024 / 606) / aspect);
+  camera.fov = 2 * Math.atan(Math.tan((baseFov * Math.PI / 180) / 2) * factor) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  updateFov();
+});
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+function showError(title, detail) {
+  errEl.style.display = 'flex';
+  errEl.innerHTML = `<div><div style="font-size:15px;color:#fff;font-weight:600;margin-bottom:8px">${title}</div>${detail}</div>`;
+  hintEl.textContent = '';
+}
+
+/* ============================================================
+ * 加载 factoryjson.json → 按数据生成 3D 模型
+ * ============================================================ */
+async function boot() {
+  let spec;
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    spec = await res.json();
+  } catch (err) {
+    showError('无法读取 factoryjson.json', `原因：${err.message}<br/>请通过本地 HTTP 服务打开本页面（例如在项目目录执行 <code>python3 -m http.server 8080</code>，再访问 <code>http://localhost:8080/index.html</code>），<br/>并确认 <code>factoryjson.json</code> 与本页面在同一目录。`);
+    return;
+  }
+
+  // 环境：背景渐变 / 灯光 / 镜面地坪（来自 JSON 的 environment）
+  setupEnvironment(spec, scene);
+
+  // 模型：遍历 instances，按 type 调用对应生成器并应用位置/旋转
+  const root = new THREE.Group();
+  root.name = spec.meta?.name || '场景';
+  const counts = {};
+  for (const inst of spec.instances || []) {
+    const build = BUILDERS[inst.type];
+    if (!build) {
+      console.warn('[scene] 跳过不支持的模型类型:', inst.type);
+      continue;
+    }
+    const obj = build(inst.params || {});
+    obj.name = inst.name || obj.name;
+    applyTransform(obj, inst.transform || {});
+    obj.userData.entityId = inst.id;
+    root.add(obj);
+    counts[inst.type] = (counts[inst.type] || 0) + 1;
+  }
+  scene.add(root);
+
+  // 相机：沿用 JSON 机位的观察方向，并按全部模型的包围盒自动取景
+  const c = spec.camera || { fov: 26, position: [30, 22, 26], target: [0, 3, 0] };
+  baseFov = c.fov ?? 26;
+  camera.near = c.near ?? 0.5;
+  camera.far = Math.max(c.far ?? 400, 4000);
+  const dir = new THREE.Vector3(...(c.position || [30, 22, 26]))
+    .sub(new THREE.Vector3(...(c.target || [0, 3, 0])));
+  if (dir.lengthSq() < 1e-6) dir.set(1, 0.7, 1);
+  dir.normalize();
+
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) {
+    camera.position.set(...(c.position || [30, 22, 26]));
+    controls.target.set(...(c.target || [0, 3, 0]));
+  } else {
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const radius = Math.max(size.x, size.y, size.z) * 0.5;
+    const vFov = (baseFov * Math.PI) / 180;
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const dist = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.02;
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir, dist);
+    controls.maxDistance = Math.max(600, dist * 3);
+  }
+  controls.update();
+  updateFov();
+
+  const summary = Object.entries(counts).map(([t, n]) => `${t}×${n}`).join('、') || '无模型';
+  hintEl.textContent = `已加载 ${DATA_URL} · ${(spec.instances || []).length} 个对象（${summary}） · 拖拽旋转 · 滚轮缩放 · 右键平移`;
+  window.__scene = { spec, root, camera, controls, renderer, scene };
+}
+
+boot();
+</script>
+</body>
+</html>

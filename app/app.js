@@ -1,0 +1,1206 @@
+// 渲染进程：素材库（3DM）+ 建模场景 + 3D 视口 + 基本属性面板
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock } from './kernel/models.js';
+import { setupEnvironment, applyTransform, disposeObject, DEG } from './kernel/build.js';
+
+const $ = (s) => document.querySelector(s);
+const viewport = $('#viewport');
+const propsEl = $('#props');
+const treeEl = $('#tree');
+const libEl = $('#libList');
+
+/* ============================================================
+ * 整体模型的“基本属性”字段定义（唯一支持的对象类型）
+ * ============================================================ */
+const FACTORY_DIMS = [
+  { key: 'width', label: '宽度 X · 面宽', short: '面宽', min: 8, max: 600, step: 0.1 },
+  { key: 'depth', label: '长度 Z · 进深', short: '进深', min: 8, max: 600, step: 0.1 },
+  { key: 'height', label: '高度 Y · 檐高', short: '檐高', min: 5, max: 30, step: 0.1 },
+  { key: 'roofOverhang', label: '屋顶出挑 (m)', short: '出挑', min: 0, max: 2, step: 0.02 },
+  { key: 'roofThickness', label: '屋顶厚度 (m)', short: '屋顶厚', min: 0.08, max: 1, step: 0.02 },
+];
+const FACTORY_COLORS = [
+  { key: 'wallColor', label: '墙体颜色' },
+  { key: 'roofColor', label: '屋顶颜色' },
+];
+const TOWER_DIMS = [
+  { key: 'height', label: '高度 Y (m)', short: '高', min: 10, max: 300, step: 0.5 },
+  { key: 'baseRadius', label: '底部半径 (m)', short: '底半径', min: 4, max: 300, step: 0.5 },
+  { key: 'throatRadius', label: '喉部半径 (m)', short: '喉部半径', min: 2, max: 300, step: 0.5 },
+  { key: 'topRadius', label: '顶部半径 (m)', short: '顶半径', min: 3, max: 300, step: 0.5 },
+];
+const TOWER_COLORS = [
+  { key: 'shellColor', label: '塔筒颜色' },
+  { key: 'rimColor', label: '顶部环梁颜色' },
+];
+
+// 支持的整体模型类型
+const MODEL_TYPES = {
+  factoryModel: {
+    label: '整体模型',
+    typeName: '厂房整体模型',
+    build: (params) => buildFactoryModel(params),
+    dims: FACTORY_DIMS,
+    colors: FACTORY_COLORS,
+    note: '对整体模型进行属性编辑：修改长、宽、高、屋顶参数或颜色后，台座、厂房大门与设备机组按整体参数一次性重建，不做拆分编辑。',
+  },
+  grassSlab: {
+    label: '绿地',
+    typeName: '绿地',
+    build: (params) => buildGrassSlab(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 2, max: 600, step: 0.1 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 2, max: 600, step: 0.1 },
+      { key: 'thickness', label: '厚度 Y (m)', short: '厚', min: 0.05, max: 5, step: 0.02 },
+    ],
+    colors: [
+      { key: 'color', label: '绿地颜色' },
+    ],
+    note: '独立绿地素材：修改宽、长、厚或颜色后，顶面草地斑驳贴图与侧面色阶按参数整体重建。',
+  },
+  floorSlab: {
+    label: '地板',
+    typeName: '地板台座',
+    build: (params) => buildFloorSlab(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 2, max: 600, step: 0.1 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 2, max: 600, step: 0.1 },
+      { key: 'thickness', label: '厚度 Y (m)', short: '厚', min: 0.1, max: 5, step: 0.02 },
+    ],
+    colors: [
+      { key: 'color', label: '地板颜色' },
+    ],
+    note: '独立地板台座素材（与厂房地面同款）：修改宽、长、厚或颜色后，顶面斑驳贴图与侧面色阶按参数整体重建。',
+  },
+  officeBlock: {
+    label: '办公楼 2',
+    typeName: '长条办公楼',
+    build: (params) => buildOfficeBlock(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 12, max: 600, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 600, step: 0.5 },
+      { key: 'floorHeight', label: '层高 (m)', short: '层高', min: 3, max: 15, step: 0.5 },
+      { key: 'floors', label: '层数', short: '层数', min: 2, max: 10, step: 1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙板颜色' },
+      { key: 'accentColor', label: '装饰板颜色' },
+      { key: 'glassColor', label: '玻璃颜色' },
+    ],
+    note: '整体长条办公楼模型：首层内退玻璃柱廊 + 上层悬挑，米黄横墙板立面、玻璃窗与红色装饰板相间，顶部深色压顶平屋面。总高度 = 层高 × 层数。',
+  },
+  officeBuilding: {
+    label: '办公楼',
+    typeName: '办公楼',
+    build: (params) => buildOfficeBuilding(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 10, max: 600, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 10, max: 600, step: 0.5 },
+      { key: 'floorHeight', label: '层高 (m)', short: '层高', min: 3, max: 15, step: 0.5 },
+      { key: 'floors', label: '层数', short: '层数', min: 1, max: 20, step: 1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '面砖颜色' },
+      { key: 'glassColor', label: '玻璃颜色' },
+    ],
+    note: '整体办公楼模型：总高度 = 层高 × 层数。白色壁柱与米黄砖墙板立面、顶部通长高窗带、转角玻璃塔、檐口与入口雨棚按整体参数一次性重建。',
+  },
+  boilerHouse: {
+    label: '锅炉房',
+    typeName: '锅炉房',
+    build: (params) => buildBoilerHouse(params),
+    dims: [
+      { key: 'width', label: '宽度 X (m)', short: '宽', min: 8, max: 600, step: 0.5 },
+      { key: 'depth', label: '长度 Z (m)', short: '长', min: 8, max: 600, step: 0.5 },
+      { key: 'floorHeight', label: '层高 (m)', short: '层高', min: 2, max: 15, step: 0.5 },
+      { key: 'floors', label: '层数', short: '层数', min: 1, max: 20, step: 1 },
+    ],
+    colors: [
+      { key: 'wallColor', label: '墙面颜色' },
+      { key: 'accentColor', label: '饰带颜色' },
+    ],
+    note: '整体锅炉房模型：总高度 = 层高 × 层数（层高默认 5，最大 15）。修改宽、长、层高、层数或颜色后，带窗带的金属板立面、蓝色檐口饰带、平屋顶与卷帘门按整体参数一次性重建；屋顶为纯平屋面，无其它附属物。',
+  },
+  coalShed: {
+    label: '干煤棚',
+    typeName: '干煤棚',
+    build: (params) => buildCoalShed(params),
+    dims: [
+      { key: 'width', label: '跨度 X (m)', short: '跨度', min: 6, max: 600, step: 0.5 },
+      { key: 'length', label: '长度 Z (m)', short: '长度', min: 6, max: 600, step: 0.5 },
+      { key: 'height', label: '拱高 Y (m)', short: '拱高', min: 2, max: 200, step: 0.2 },
+    ],
+    colors: [
+      { key: 'shellColor', label: '棚面颜色' },
+      { key: 'ribColor', label: '拱肋颜色' },
+    ],
+    note: '整体干煤棚模型：修改跨度、长度、拱高或颜色后，半椭圆筒拱屋面、拱肋、山墙端门与裙脚按整体参数一次性重建。',
+  },
+  coalDome: {
+    label: '储煤穹顶',
+    typeName: '储煤穹顶',
+    build: (params) => buildCoalDome(params),
+    dims: [
+      { key: 'radius', label: '平面半径 (m)', short: '半径', min: 5, max: 300, step: 0.5 },
+      { key: 'domeHeight', label: '穹顶高度 (m)', short: '穹顶高', min: 2, max: 200, step: 0.5 },
+      { key: 'baseHeight', label: '底墙高度 (m)', short: '底墙高', min: 1, max: 60, step: 0.2 },
+    ],
+    colors: [
+      { key: 'shellColor', label: '穹顶颜色' },
+      { key: 'baseColor', label: '底墙颜色' },
+    ],
+    note: '整体储煤穹顶模型：修改平面半径、穹顶高度、底墙高度或颜色后，半球穹顶、底墙、环梁、顶部通风帽与通风器按整体参数一次性重建。',
+  },
+  coolingTower: {
+    label: '冷却塔',
+    typeName: '双曲线冷却塔',
+    build: (params) => buildCoolingTower(params),
+    dims: TOWER_DIMS,
+    colors: TOWER_COLORS,
+    note: '对整体冷却塔模型进行属性编辑：修改高度、底部/喉部/顶部半径或颜色后，塔筒、环梁、进风斜柱与集水池按整体参数一次性重建。',
+  },
+};
+
+function modelDef(type) {
+  return MODEL_TYPES[type] || MODEL_TYPES.factoryModel;
+}
+
+function buildModel(type, params) {
+  return modelDef(type).build(params);
+}
+
+// 把素材参数钳制到该类型允许的范围内（长/宽类尺寸上限 600 m）
+function clampParams(type, params) {
+  const tdef = modelDef(type);
+  const out = { ...params };
+  for (const d of tdef.dims) {
+    if (out[d.key] == null) continue;
+    const v = Number(out[d.key]);
+    if (Number.isFinite(v)) out[d.key] = Math.min(d.max, Math.max(d.min, v));
+  }
+  return out;
+}
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+const DEFAULT_CAMERA = {
+  fov: 26, near: 0.5, far: 400,
+  position: [31.5, 21.5, 23.5], target: [10.2, 3.1, -9.0],
+};
+const DEFAULT_ENV = {
+  background: { type: 'gradient', stops: [[0, '#c8d0e4'], [0.42, '#c6cde1'], [0.72, '#b9c2da'], [1, '#a4afcc']] },
+  lights: {
+    hemisphere: { sky: '#ffffff', ground: '#9d968b', intensity: 1.15 },
+    directional: [
+      { color: '#ffffff', intensity: 1.15, position: [2, 26, 30], target: [9, 0, -8], castShadow: true,
+        shadow: { mapSize: 2048, bounds: 26, near: 1, far: 90, bias: -0.0004, normalBias: 0.02, radius: 4 } },
+      { color: '#dfe6ff', intensity: 0.42, position: [34, 14, 12] },
+    ],
+  },
+  ground: { type: 'mirror', y: -0.56, size: 320, color: '#aeb9d2', haze: { color: '#b7c0d8', opacity: 0.58 } },
+};
+
+/* ============================================================
+ * 基础场景：渲染器 / 相机 / 控制器
+ * ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewport.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const sceneRoot = new THREE.Group();    // 建模场景中的实例
+scene.add(sceneRoot);
+
+const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 400);
+camera.position.set(31.5, 21.5, 23.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(10.2, 3.1, -9.0);
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 1.6; // 最近距离：较原 5 再放大三倍以上，可贴近查看细节
+controls.maxDistance = 600; // 最远距离：较原 300 再拉远一倍
+controls.update();
+
+/* ============================================================
+ * 状态
+ * ============================================================ */
+let library = [];          // 素材库：3DM 目录下所有模型 [{ file, name, spec }]
+let libDir = '';
+let sceneSpec = null;      // 建模场景：{ format, version:3, meta, camera, environment, instances: [] }
+let filePath = null;
+let dirty = false;
+let selectedInstanceId = null;
+let boxHelper = null;
+let baseFov = 26;
+let envNodes = [];
+const instances = new Map(); // instanceId -> { def, object }
+let posInputs = [];        // 属性面板中位置 X/Y/Z 输入框，供拖拽时同步
+
+/* ============================================================
+ * 通用小工具
+ * ============================================================ */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function section(title, tag) {
+  const s = el('div', 'prop-section');
+  const h = el('div', 'prop-section-title');
+  h.appendChild(el('span', '', title));
+  if (tag) h.appendChild(el('span', 'tag', tag));
+  s.appendChild(h);
+  return s;
+}
+
+function field(labelText, controlEl) {
+  const f = el('div', 'field');
+  f.appendChild(el('label', '', labelText));
+  if (Array.isArray(controlEl)) {
+    const c = el('div', 'control');
+    controlEl.forEach((x) => c.appendChild(x));
+    f.appendChild(c);
+  } else {
+    controlEl.classList.add('control');
+    f.appendChild(controlEl);
+  }
+  return f;
+}
+
+function numInput(value, onChange, { step = 0.01, min, max } = {}) {
+  const input = el('input');
+  input.type = 'number';
+  input.step = step;
+  if (min != null) input.min = min;
+  if (max != null) input.max = max;
+  input.value = Number.isFinite(value) ? String(Math.round(value * 1000) / 1000) : '0';
+  input.addEventListener('input', () => {
+    const v = parseFloat(input.value);
+    if (Number.isFinite(v)) onChange(v);
+  });
+  return input;
+}
+
+function vecField(labelText, arr, onChange, step = 0.05) {
+  const wrap = el('div', 'vec-row');
+  wrap.style.flex = '1';
+  ['X', 'Y', 'Z'].forEach((axis, i) => {
+    const cell = el('div', 'vec-cell');
+    cell.dataset.axis = axis;
+    const input = numInput(arr[i] ?? 0, (v) => {
+      const next = [...arr];
+      next[i] = v;
+      onChange(next);
+    }, { step });
+    cell.appendChild(input);
+    wrap.appendChild(cell);
+  });
+  const ctrl = el('div', 'control');
+  ctrl.appendChild(wrap);
+  return field(labelText, ctrl);
+}
+
+function textInput(value, onChange, placeholder = '') {
+  const input = el('input');
+  input.type = 'text';
+  input.value = value ?? '';
+  input.placeholder = placeholder;
+  input.addEventListener('input', () => onChange(input.value));
+  return input;
+}
+
+function colorField(labelText, value, onChange) {
+  const apply = (v) => {
+    if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+    colorInput.value = v;
+    hexText.value = v;
+    onChange(v);
+  };
+  const colorInput = el('input');
+  colorInput.type = 'color';
+  colorInput.value = value || '#ffffff';
+  const hexText = el('input');
+  hexText.type = 'text';
+  hexText.value = value || '#ffffff';
+  colorInput.addEventListener('input', () => apply(colorInput.value));
+  hexText.addEventListener('input', () => apply(hexText.value.trim()));
+  return field(labelText, [colorInput, hexText]);
+}
+
+function placeholderEl(title, desc) {
+  const wrap = el('div', 'placeholder');
+  wrap.innerHTML = `<div class="placeholder-icon">☰</div><p>${title}<br/>${desc || ''}</p>`;
+  return wrap;
+}
+
+/* ============================================================
+ * 状态栏 / 标题 / 提示
+ * ============================================================ */
+function setStatus(msg) { $('#status').textContent = msg; }
+
+// 界面顶部浮动提示（保存成功等操作反馈）
+let toastTimer = null;
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = el('div', 'toast');
+    t.id = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.remove('show');
+  void t.offsetWidth; // 重启过渡动画
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function setDirty(v) {
+  dirty = v;
+  document.title = `${dirty ? '● ' : ''}D3Builder · 3D 属性编辑器`;
+  updateCrumbs();
+  if (dirty) setStatus('有未保存的修改');
+}
+
+function updateCrumbs() {
+  const name = sceneSpec?.meta?.name || '建模场景';
+  const short = filePath ? filePath.split('/').slice(-2).join('/') : '新场景';
+  $('#crumbs').textContent = `${name} · ${short}${dirty ? ' *' : ''}`;
+}
+
+function updateStats() {
+  const parts = [`素材 ${library.length}`, `场景对象 ${sceneSpec?.instances?.length ?? 0}`];
+  if (selectedInstanceId) {
+    const ent = instances.get(selectedInstanceId);
+    if (ent) {
+      parts.push(`选中：${modelDef(ent.def.type).typeName}`);
+    }
+  }
+  $('#stats').textContent = parts.join(' · ');
+}
+
+function markDirty() {
+  setDirty(true);
+  updateStats();
+}
+
+function updateHud() {
+  const hud = $('#hudSelection');
+  if (selectedInstanceId && instances.has(selectedInstanceId)) {
+    const def = instances.get(selectedInstanceId).def;
+    hud.textContent = `已选中：${def.name}`;
+    $('#propType').textContent = modelDef(def.type).label;
+  } else {
+    hud.textContent = '未选中对象';
+    $('#propType').textContent = '';
+  }
+}
+
+function updateEmpty() {
+  const box = $('#vpEmpty');
+  if (instances.size === 0) {
+    box.classList.remove('hidden');
+    if (library.length === 0) {
+      $('#vpEmptyTitle').textContent = '3DM 素材库为空';
+      $('#vpEmptyDesc').textContent = '未在应用的 3DM 目录中找到模型素材，请放入模型 JSON 后点击工具栏“重读素材库”';
+    } else {
+      $('#vpEmptyTitle').textContent = '建模场景为空';
+      $('#vpEmptyDesc').textContent = '在左侧素材库点击“+ 加入”，把模型素材加入建模场景';
+    }
+  } else {
+    box.classList.add('hidden');
+  }
+}
+
+/* ============================================================
+ * 环境（背景 / 灯光 / 镜面地坪）
+ * ============================================================ */
+function clearEnv() {
+  envNodes.forEach((n) => scene.remove(n));
+  envNodes = [];
+}
+
+function buildEnv() {
+  clearEnv();
+  const before = new Set(scene.children);
+  setupEnvironment(sceneSpec, scene);
+  envNodes = scene.children.filter((c) => !before.has(c));
+}
+
+/* ============================================================
+ * 素材库（3DM）
+ * ============================================================ */
+function assetObject(asset) {
+  const list = asset?.spec?.objects || [];
+  return list.find((o) => MODEL_TYPES[o.type]) || list[0] || null;
+}
+
+function assetType(asset) {
+  return assetObject(asset)?.type || 'factoryModel';
+}
+
+function assetSummary(asset) {
+  const obj = assetObject(asset);
+  const def = modelDef(obj?.type);
+  const p = obj?.params || {};
+  return def.dims.slice(0, 3).map((d) => `${d.short} ${p[d.key] ?? '-'} m`).join(' × ');
+}
+
+function assetParams(asset) {
+  const obj = assetObject(asset);
+  return clone(obj?.params || {});
+}
+
+async function reloadLibrary(silent = false) {
+  try {
+    const res = await window.desktop.listLibrary();
+    library = res.assets || [];
+    libDir = res.dir || '';
+  } catch (err) {
+    library = [];
+    setStatus(`读取素材库失败：${err.message}`);
+  }
+  renderLibrary();
+  if (!silent) {
+    updateEmpty();
+    updateStats();
+    setStatus(`已重读素材库：${library.length} 个模型（${libDir}）`);
+  }
+}
+
+function renderLibrary() {
+  libEl.innerHTML = '';
+  $('#libCount').textContent = String(library.length);
+  if (library.length === 0) {
+    libEl.appendChild(el('div', 'lib-empty', '3DM 目录中没有模型素材。'));
+    return;
+  }
+  for (const asset of library) {
+    const row = el('div', 'lib-row');
+    row.dataset.file = asset.file;
+    row.appendChild(el('span', 'lib-icon', '▣'));
+
+    const info = el('div', 'lib-info');
+    info.appendChild(el('div', 'lib-name', asset.name));
+    info.appendChild(el('div', 'lib-meta', assetSummary(asset) || modelDef(assetType(asset)).typeName));
+    row.appendChild(info);
+
+    const actions = el('div', 'lib-actions');
+    const viewBtn = el('button', 'mini-btn', '查看');
+    viewBtn.title = '单独弹窗预览该素材的模型';
+    viewBtn.addEventListener('click', () => window.desktop.openPreview(asset.file));
+    const addBtn = el('button', 'mini-btn primary', '+ 加入');
+    addBtn.title = '把该模型素材加入建模场景';
+    addBtn.addEventListener('click', () => addAssetToScene(asset));
+    actions.append(viewBtn, addBtn);
+    row.appendChild(actions);
+
+    libEl.appendChild(row);
+  }
+}
+
+function enterScene(selectId = null) {
+  renderLibrary();
+  select(selectId);
+  updateEmpty();
+  updateStats();
+}
+
+/* ============================================================
+ * 建模场景实例
+ * ============================================================ */
+let instanceSeq = 0;
+function nextInstanceId() {
+  instanceSeq += 1;
+  return `inst-${Date.now().toString(36)}-${instanceSeq}`;
+}
+
+function appendInstance(def) {
+  if (!def.type) def.type = 'factoryModel';
+  const object = buildModel(def.type, def.params);
+  object.userData.entityId = def.id;
+  applyTransform(object, def.transform);
+  sceneRoot.add(object);
+  instances.set(def.id, { def, object });
+}
+
+function addAssetToScene(asset) {
+  const type = assetType(asset);
+  const params = clampParams(type, assetParams(asset));
+  const idx = sceneSpec.instances.length;
+  const suffix = idx === 0 ? '' : ` ${idx + 1}`;
+  const span = params.width != null ? Number(params.width) : (Number(params.baseRadius || params.radius || 20) * 2);
+  const def = {
+    id: nextInstanceId(),
+    type,
+    asset: asset.file,
+    name: `${asset.name || '模型'}${suffix}`,
+    params,
+    transform: { position: [idx * (span + 14), 0, 0], rotationY: 0 },
+  };
+  sceneSpec.instances.push(def);
+  appendInstance(def);
+  select(def.id);
+  renderLibrary();
+  updateEmpty();
+  if (sceneSpec.instances.length === 1) fitCameraToContent();
+  markDirty();
+  updateCrumbs();
+  setStatus(`已将「${asset.name}」加入建模场景`);
+}
+
+function removeInstance(id) {
+  const ent = instances.get(id);
+  if (!ent) return;
+  if (selectedInstanceId === id) {
+    if (boxHelper) { scene.remove(boxHelper); boxHelper = null; }
+    selectedInstanceId = null;
+  }
+  sceneRoot.remove(ent.object);
+  disposeObject(ent.object);
+  instances.delete(id);
+  sceneSpec.instances = sceneSpec.instances.filter((it) => it.id !== id);
+  renderSceneList();
+  renderProps();
+  updateHud();
+  updateEmpty();
+  markDirty();
+  setStatus('已从建模场景移除对象');
+}
+
+function rebuildInstance(id) {
+  const ent = instances.get(id);
+  if (!ent) return;
+  const old = ent.object;
+  sceneRoot.remove(old);
+  disposeObject(old);
+  const fresh = buildModel(ent.def.type, ent.def.params);
+  fresh.userData.entityId = id;
+  applyTransform(fresh, ent.def.transform);
+  sceneRoot.add(fresh);
+  ent.object = fresh;
+  refreshHelper();
+}
+
+const ICON_LOCK_CLOSED = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.4"/><path d="M5.4 7.2V5a2.6 2.6 0 0 1 5.2 0v2.2"/></svg>';
+const ICON_LOCK_OPEN = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.4"/><path d="M5.4 7.2V5a2.6 2.6 0 0 1 4.9-1.2"/></svg>';
+
+function toggleLock(id) {
+  const ent = instances.get(id);
+  if (!ent) return;
+  ent.def.locked = !ent.def.locked;
+  renderSceneList();
+  if (selectedInstanceId === id) renderProps();
+  markDirty();
+  setStatus(ent.def.locked ? `已锁定「${ent.def.name}」：属性不可修改` : `已解除锁定「${ent.def.name}」：可以继续编辑属性`);
+}
+
+function renderSceneList() {
+  treeEl.innerHTML = '';
+  const list = sceneSpec?.instances || [];
+  $('#objCount').textContent = String(list.length);
+  if (list.length === 0) {
+    treeEl.appendChild(el('div', 'lib-empty', '场景中暂无对象，请从上方素材库加入模型。'));
+    return;
+  }
+  for (const def of list) {
+    const row = el('div', 'tree-row group-node entity-row' + (def.id === selectedInstanceId ? ' selected' : '') + (def.locked ? ' locked' : ''));
+    row.dataset.id = def.id;
+    row.appendChild(el('span', 'tree-glyph', '▣'));
+    row.appendChild(el('span', 'tree-label', def.name || def.id));
+    row.appendChild(el('span', 'entity-sub', def.asset ? def.asset.replace(/\.json$/i, '') : '内嵌'));
+    const lock = el('button', 'inst-lock' + (def.locked ? ' locked' : ''));
+    lock.title = def.locked ? '解除锁定' : '锁定（锁定后属性不可修改）';
+    lock.innerHTML = def.locked ? ICON_LOCK_CLOSED : ICON_LOCK_OPEN;
+    lock.addEventListener('click', (e) => { e.stopPropagation(); toggleLock(def.id); });
+    row.appendChild(lock);
+    const del = el('button', 'inst-del', '×');
+    del.title = '从建模场景移除';
+    del.addEventListener('click', (e) => { e.stopPropagation(); removeInstance(def.id); });
+    row.appendChild(del);
+    row.addEventListener('click', () => select(def.id));
+    treeEl.appendChild(row);
+  }
+}
+
+/* ============================================================
+ * 选择 / 高亮
+ * ============================================================ */
+function refreshHelper() {
+  if (!boxHelper || !selectedInstanceId) return;
+  const ent = instances.get(selectedInstanceId);
+  if (!ent) return;
+  boxHelper.setFromObject(ent.object);
+}
+
+function select(id) {
+  selectedInstanceId = id && instances.has(id) ? id : null;
+  if (boxHelper) { scene.remove(boxHelper); boxHelper = null; }
+  if (selectedInstanceId) {
+    const ent = instances.get(selectedInstanceId);
+    boxHelper = new THREE.BoxHelper(ent.object, 0x1f8fff);
+    boxHelper.material.depthTest = false;
+    boxHelper.material.transparent = true;
+    boxHelper.material.opacity = 0.95;
+    boxHelper.renderOrder = 999;
+    scene.add(boxHelper);
+    refreshHelper();
+    boxHelper.update();
+  }
+  renderSceneList();
+  renderProps();
+  updateHud();
+  updateStats();
+}
+
+const raycaster = new THREE.Raycaster();
+let pointerDown = null;   // { x, y, hitId, startPos, gPlane, vPlane, grabG, grabV }
+let dragging = false;
+
+// 屏幕坐标 → 命中的模型实例 id（无命中返回 null）
+function pickInstance(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(sceneRoot.children, true);
+  for (const h of hits) {
+    if (h.object.userData.isEdge) continue;
+    let cur = h.object;
+    while (cur && !cur.userData.entityId) cur = cur.parent;
+    if (cur) return cur.userData.entityId;
+  }
+  return null;
+}
+
+// 屏幕坐标 → 指定平面上的世界坐标交点
+function pointerToPlane(clientX, clientY, plane) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const out = new THREE.Vector3();
+  return raycaster.ray.intersectPlane(plane, out) ? out : null;
+}
+
+const round2 = (v) => Math.round(v * 100) / 100;
+
+function syncPosInputs(pos) {
+  if (!posInputs || posInputs.length < 3) return;
+  for (let i = 0; i < 3; i++) {
+    if (document.activeElement !== posInputs[i]) {
+      posInputs[i].value = String(round2(pos[i] || 0));
+    }
+  }
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointerDown = { x: e.clientX, y: e.clientY };
+  dragging = false;
+  if (e.button !== 0) return; // 右键留给相机平移
+  const hitId = pickInstance(e.clientX, e.clientY);
+  if (!hitId) return;
+
+  if (hitId !== selectedInstanceId) select(hitId);
+  const ent = instances.get(hitId);
+  if (ent.def.locked) return; // 已锁定：不进入拖拽移动，仍可旋转相机
+  const pos = ent.def.transform.position || (ent.def.transform.position = [0, 0, 0]);
+
+  // 水平移动平面：过模型原点、法线向上；垂直移动平面：过模型原点、面向相机
+  const gPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(pos[1] || 0));
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  camDir.y = 0;
+  if (camDir.lengthSq() < 1e-6) camDir.set(0, 0, -1);
+  camDir.normalize();
+  const vPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, new THREE.Vector3(pos[0], pos[1], pos[2]));
+
+  pointerDown.hitId = hitId;
+  pointerDown.startPos = [...pos];
+  pointerDown.gPlane = gPlane;
+  pointerDown.vPlane = vPlane;
+  pointerDown.grabG = pointerToPlane(e.clientX, e.clientY, gPlane);
+  pointerDown.grabV = pointerToPlane(e.clientX, e.clientY, vPlane);
+
+  // 在模型上按下即禁止相机旋转，避免拖拽模型时相机跟着转
+  if (pointerDown.grabG || pointerDown.grabV) controls.enabled = false;
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!pointerDown || !pointerDown.hitId) return;
+  const moved = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
+  if (!dragging) {
+    if (moved < 4) return;
+    if (!pointerDown.grabG && !pointerDown.grabV) { controls.enabled = true; return; }
+    dragging = true;
+    renderer.domElement.style.cursor = 'grabbing';
+    markDirty();
+  }
+  const ent = instances.get(pointerDown.hitId);
+  if (!ent) return;
+  const start = pointerDown.startPos;
+  if (e.shiftKey && pointerDown.grabV) {
+    // Shift + 拖拽：垂直方向（Y）移动
+    const p = pointerToPlane(e.clientX, e.clientY, pointerDown.vPlane);
+    if (!p) return;
+    const y = Math.max(0, round2(start[1] + (p.y - pointerDown.grabV.y)));
+    ent.def.transform.position = [start[0], y, start[2]];
+  } else if (pointerDown.grabG) {
+    // 普通拖拽：沿地面（X / Z）移动
+    const p = pointerToPlane(e.clientX, e.clientY, pointerDown.gPlane);
+    if (!p) return;
+    ent.def.transform.position = [
+      round2(start[0] + (p.x - pointerDown.grabG.x)),
+      start[1],
+      round2(start[2] + (p.z - pointerDown.grabG.z)),
+    ];
+  } else {
+    return;
+  }
+  applyTransform(ent.object, ent.def.transform);
+  refreshHelper();
+  syncPosInputs(ent.def.transform.position);
+  updateHud();
+  const [x, y, z] = ent.def.transform.position;
+  setStatus(`拖动「${ent.def.name}」：X ${x}  Y ${y}  Z ${z}${e.shiftKey ? '（垂直）' : ''}`);
+});
+
+function endPointer(e) {
+  if (!pointerDown) return;
+  const down = pointerDown;
+  pointerDown = null;
+  if (dragging) {
+    dragging = false;
+    controls.enabled = true;
+    renderer.domElement.style.cursor = '';
+    updateStats();
+    return;
+  }
+  controls.enabled = true;
+  if (e.type === 'pointercancel') return;
+  // 未拖动：按点击处理（选中 / 取消选中）
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+  select(pickInstance(e.clientX, e.clientY));
+}
+
+renderer.domElement.addEventListener('pointerup', endPointer);
+renderer.domElement.addEventListener('pointercancel', endPointer);
+window.addEventListener('pointerup', (e) => { if (pointerDown) endPointer(e); });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') select(null);
+});
+
+/* ============================================================
+ * 视角
+ * ============================================================ */
+// 默认机位按 1024×606（宽高比约 1.69）参考画幅构图；
+// 视口更窄时保持水平视野不变，放大垂直视野，避免主体被左右裁切
+const REF_ASPECT = 1024 / 606;
+function updateFov() {
+  const aspect = camera.aspect || 1;
+  const factor = Math.max(1, REF_ASPECT / aspect);
+  camera.fov = 2 * Math.atan(Math.tan((baseFov * Math.PI / 180) / 2) * factor) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+
+function applyCamera(c) {
+  c = c || DEFAULT_CAMERA;
+  baseFov = c.fov ?? 26;
+  camera.near = c.near ?? 0.5;
+  camera.far = Math.max(c.far ?? 400, 6000); // 大尺寸模型自动取景时避免被远裁剪面裁切
+  camera.position.set(...(c.position || DEFAULT_CAMERA.position));
+  controls.target.set(...(c.target || DEFAULT_CAMERA.target));
+  controls.update();
+  updateFov();
+}
+
+// 依据场景内容自动取景：沿用场景默认机位方向，保证所有模型完整入画
+function fitCameraToContent() {
+  const c = sceneSpec?.camera || DEFAULT_CAMERA;
+  baseFov = c.fov ?? 26;
+  camera.near = c.near ?? 0.5;
+  camera.far = Math.max(c.far ?? 400, 6000);
+  const box = new THREE.Box3().setFromObject(sceneRoot);
+  if (box.isEmpty()) { applyCamera(c); return; }
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.5;
+  const dir = new THREE.Vector3(...(c.position || DEFAULT_CAMERA.position))
+    .sub(new THREE.Vector3(...(c.target || DEFAULT_CAMERA.target)));
+  if (dir.lengthSq() < 1e-6) dir.set(1, 0.7, 1);
+  dir.normalize();
+  const aspect = camera.aspect || 1;
+  const vFov = (baseFov * Math.PI) / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+  const dist = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.02;
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, dist);
+  controls.maxDistance = Math.max(600, dist * 2.5); // 大模型时放宽最远距离，保证整体可入画
+  controls.update();
+  updateFov();
+}
+
+function resetView() {
+  if (instances.size > 0) fitCameraToContent();
+  else if (sceneSpec) applyCamera(sceneSpec.camera);
+  setStatus('视角已重置为默认机位');
+}
+
+/* ============================================================
+ * 场景载入 / 保存
+ * ============================================================ */
+function newSceneSpec(srcSpec) {
+  const preferred = library.find((a) => assetType(a) === 'factoryModel')?.spec || srcSpec;
+  const cam = clone(preferred?.camera || DEFAULT_CAMERA);
+  const env = clone(preferred?.environment || DEFAULT_ENV);
+  return {
+    format: 'd3play.scene',
+    version: 3,
+    meta: { name: '建模场景', units: 'm', rotationUnit: 'deg' },
+    camera: cam,
+    environment: env,
+    instances: [],
+  };
+}
+
+function disposeSceneInstances() {
+  for (const { object } of instances.values()) {
+    sceneRoot.remove(object);
+    disposeObject(object);
+  }
+  instances.clear();
+  if (boxHelper) { scene.remove(boxHelper); boxHelper = null; }
+}
+
+function importScene(content, path) {
+  let next;
+  try {
+    next = JSON.parse(content);
+  } catch (err) {
+    alert(`无法解析该 JSON 文件：\n${err.message}`);
+    setStatus(`JSON 解析失败：${err.message}`);
+    return false;
+  }
+  if (!next) { alert('文件内容为空。'); return false; }
+
+  // 情况 1：本应用的建模场景（version 3，含 instances）
+  if (Array.isArray(next.instances)) {
+    loadSceneSpec(next, path);
+    return true;
+  }
+
+  // 情况 2：整体模型素材 JSON（含 objects，type = factoryModel）→ 包成一个场景实例
+  if (Array.isArray(next.objects)) {
+    const obj = next.objects.find((o) => MODEL_TYPES[o.type]) || next.objects[0];
+    if (!obj || !MODEL_TYPES[obj.type]) {
+      alert('该素材不是受支持的整体模型类型（factoryModel / coolingTower）。');
+      setStatus('素材类型不受支持');
+      return false;
+    }
+    const scene = {
+      format: 'd3play.scene', version: 3,
+      meta: { name: next.meta?.name || obj.name || '建模场景', units: 'm', rotationUnit: 'deg' },
+      camera: next.camera ? clone(next.camera) : null,
+      environment: next.environment ? clone(next.environment) : null,
+      instances: [{
+        id: 'inst-imported-1', type: obj.type, asset: null, name: obj.name || '整体模型',
+        params: clone(obj.params || {}), transform: clone(obj.transform || { position: [0, 0, 0], rotationY: 0 }),
+      }],
+    };
+    loadSceneSpec(scene, path);
+    return true;
+  }
+
+  if (Array.isArray(next.nodes)) {
+    alert('该文件是旧版“细节节点”格式，当前编辑器只支持整体模型的参数化素材与建模场景。');
+  } else {
+    alert('该文件不是有效的场景或模型素材：缺少 instances 或 objects 字段。');
+  }
+  setStatus('文件格式不受支持');
+  return false;
+}
+
+function loadSceneSpec(next, path) {
+  disposeSceneInstances();
+  clearEnv();
+
+  sceneSpec = {
+    format: 'd3play.scene', version: 3,
+    meta: next.meta || { name: '建模场景', units: 'm', rotationUnit: 'deg' },
+    camera: clone(next.camera || library[0]?.spec?.camera || DEFAULT_CAMERA),
+    environment: clone(next.environment || library[0]?.spec?.environment || DEFAULT_ENV),
+    instances: [],
+  };
+  filePath = path || null;
+  buildEnv();
+
+  for (const raw of next.instances || []) {
+    const def = {
+      id: raw.id || nextInstanceId(),
+      type: raw.type || 'factoryModel',
+      asset: raw.asset || null,
+      locked: !!raw.locked,
+      name: raw.name || '整体模型',
+      params: clampParams(raw.type || 'factoryModel', clone(raw.params || {})),
+      transform: clone(raw.transform || { position: [0, 0, 0], rotationY: 0 }),
+    };
+    sceneSpec.instances.push(def);
+    appendInstance(def);
+  }
+
+  sceneRoot.visible = true;
+  selectedInstanceId = null;
+
+  // 打开场景后自动取景：把视野调整到能完整显示场景中的全部元素
+  if (sceneSpec.instances.length > 0) fitCameraToContent();
+  else applyCamera(sceneSpec.camera);
+  renderLibrary();
+  renderSceneList();
+  renderProps();
+  updateHud();
+  updateEmpty();
+  setDirty(false);
+  updateStats();
+  resize();
+  setStatus(`已载入场景：${path ? path.split('/').pop() : '未命名场景'}`);
+}
+
+/* ============================================================
+ * 属性修改（只针对场景中的整体模型实例）
+ * ============================================================ */
+function selectedEntry() {
+  return selectedInstanceId ? instances.get(selectedInstanceId) : null;
+}
+
+function dimDef(type, key) {
+  return modelDef(type).dims.find((d) => d.key === key);
+}
+
+function dimHintHTML(def) {
+  const p = def?.params || {};
+  const tdef = modelDef(def?.type);
+  return '当前：' + tdef.dims.slice(0, 4).map((d) => `${d.short} <b>${p[d.key]}</b> m`).join(' × ');
+}
+
+function updateDimHint(def) {
+  const dh = document.getElementById('dimHint');
+  if (dh && def?.params) dh.innerHTML = dimHintHTML(def);
+}
+
+function updateParam(id, key, value) {
+  const ent = instances.get(id);
+  if (!ent || ent.def.locked) return;
+  const pd = dimDef(ent.def.type, key);
+  if (!pd) return;
+  const clamped = Math.min(pd.max, Math.max(pd.min, value));
+  if (ent.def.params[key] === clamped) return;
+  ent.def.params[key] = clamped;
+  rebuildInstance(id);
+  updateDimHint(ent.def);
+  markDirty();
+}
+
+function updateColor(id, key, value) {
+  const ent = instances.get(id);
+  if (!ent || ent.def.locked) return;
+  if (ent.def.params[key] === value) return;
+  ent.def.params[key] = value;
+  rebuildInstance(id);
+  markDirty();
+}
+
+function updateTransform(id, patch) {
+  const ent = instances.get(id);
+  if (!ent || ent.def.locked) return;
+  Object.assign(ent.def.transform, patch);
+  applyTransform(ent.object, ent.def.transform);
+  refreshHelper();
+  markDirty();
+}
+
+/* ============================================================
+ * 属性面板
+ * ============================================================ */
+function renderProps() {
+  propsEl.innerHTML = '';
+  posInputs = [];
+
+  // ---- 场景模式：编辑选中的整体模型实例 ----
+  const ent = selectedEntry();
+  if (!ent) {
+    propsEl.appendChild(placeholderEl('在左侧“场景对象”或视口中点选一个模型', '即可编辑它的位置、旋转、长宽高、颜色等基本属性'));
+    return;
+  }
+  const def = ent.def;
+  const tdef = modelDef(def.type);
+
+  if (def.locked) {
+    const banner = el('div', 'lock-banner');
+    banner.innerHTML = `${ICON_LOCK_CLOSED}<span>已锁定：属性不可修改，点击场景对象行中的锁头按钮解除锁定</span>`;
+    propsEl.appendChild(banner);
+  }
+
+  const s1 = section('基本信息', def.asset || '内嵌模型');
+  s1.appendChild(field('名称', textInput(def.name || '', (v) => {
+    def.name = v;
+    renderSceneList();
+    updateHud();
+    markDirty();
+  }, def.id)));
+  s1.appendChild(field('对象类型', Object.assign(el('span', 'ro'), { textContent: `${tdef.typeName} (${def.type})` })));
+  propsEl.appendChild(s1);
+
+  const s2 = section('位置与朝向', 'position · rotation');
+  s2.appendChild(vecField('位置 X/Y/Z', def.transform.position || (def.transform.position = [0, 0, 0]), (v) => {
+    updateTransform(def.id, { position: v });
+  }, 0.05));
+  s2.appendChild(field('旋转 Y (°)', numInput(def.transform.rotationY || 0, (v) => {
+    updateTransform(def.id, { rotationY: v });
+  }, { step: 1 })));
+  propsEl.appendChild(s2);
+  posInputs = [...s2.querySelectorAll('.vec-row input')].slice(0, 3);
+
+  const s3 = section('模型尺寸', tdef.label);
+  for (const d of tdef.dims) {
+    const input = numInput(def.params[d.key] ?? 0, (v) => {
+      const clamped = Math.min(d.max, Math.max(d.min, v));
+      if (clamped !== v) input.value = String(clamped);
+      updateParam(def.id, d.key, clamped);
+    }, { step: d.step, min: d.min, max: d.max });
+    s3.appendChild(field(d.label, input));
+  }
+  const hint = el('div', 'mat-note');
+  hint.id = 'dimHint';
+  hint.innerHTML = dimHintHTML(def);
+  s3.appendChild(hint);
+  propsEl.appendChild(s3);
+
+  const s4 = section('外观', 'color');
+  for (const c of tdef.colors) {
+    s4.appendChild(colorField(c.label, def.params[c.key], (v) => updateColor(def.id, c.key, v)));
+  }
+  propsEl.appendChild(s4);
+
+  const note = el('div', 'prop-note');
+  note.textContent = tdef.note;
+  propsEl.appendChild(note);
+
+  // 锁定状态：禁用全部属性输入
+  if (def.locked) {
+    propsEl.querySelectorAll('input').forEach((inp) => { inp.disabled = true; });
+  }
+}
+
+/* ============================================================
+ * 文件操作（建模场景 JSON）
+ * ============================================================ */
+async function openFile() {
+  if (dirty && !confirm('当前场景修改尚未保存，确定要打开其他 JSON 吗？')) return;
+  try {
+    const res = await window.desktop.openScene();
+    if (!res) return;
+    importScene(res.content, res.path);
+  } catch (err) {
+    setStatus(`打开失败：${err.message}`);
+    alert(`打开文件失败：\n${err.message}`);
+  }
+}
+
+async function saveFile(asNew = false) {
+  if (!sceneSpec) return;
+  const content = JSON.stringify(sceneSpec, null, 2);
+  try {
+    const saved = await window.desktop.saveScene(content, asNew ? null : filePath);
+    if (!saved) return;
+    filePath = saved;
+    setDirty(false);
+    updateCrumbs();
+    setStatus(`已保存建模场景：${saved}`);
+    showToast(`保存成功：${saved.split('/').pop()}`);
+  } catch (err) {
+    setStatus(`保存失败：${err.message}`);
+    alert(`保存失败：\n${err.message}`);
+  }
+}
+
+/* ============================================================
+ * 事件绑定
+ * ============================================================ */
+$('#btnOpen').addEventListener('click', openFile);
+$('#btnSave').addEventListener('click', () => saveFile(false));
+$('#btnSaveAs').addEventListener('click', () => saveFile(true));
+$('#btnResetView').addEventListener('click', resetView);
+$('#btnReload').addEventListener('click', () => reloadLibrary(false));
+
+if (window.desktop) {
+  window.desktop.onMenu('menu:open', openFile);
+  window.desktop.onMenu('menu:save', () => saveFile(false));
+  window.desktop.onMenu('menu:save-as', () => saveFile(true));
+  window.desktop.onMenu('menu:reload-library', () => reloadLibrary(false));
+  window.desktop.onMenu('menu:reset-view', resetView);
+}
+
+/* ============================================================
+ * 尺寸 / 渲染循环
+ * ============================================================ */
+function resize() {
+  const w = viewport.clientWidth, h = viewport.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = w + 'px';
+  renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h;
+  updateFov();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(viewport);
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  if (boxHelper && selectedInstanceId) refreshHelper();
+  renderer.render(scene, camera);
+});
+
+/* 调试/测试钩子 */
+window.__app = {
+  getState: () => ({
+    library: library.map((a) => ({ file: a.file, name: a.name })),
+    instances: (sceneSpec?.instances || []).map((i) => ({ id: i.id, name: i.name, params: i.params })),
+    selected: selectedInstanceId,
+  }),
+  addAsset: (file) => { const a = library.find((x) => x.file === file); if (a) addAssetToScene(a); },
+  select,
+  setParam: updateParam,
+  setTransform: updateTransform,
+  setColor: updateColor,
+  toast: showToast,
+};
+
+/* ============================================================
+ * 启动：读取 3DM 素材库 → 初始化建模场景 → 预览第一个素材
+ * ============================================================ */
+resize();
+propsEl.appendChild(placeholderEl('正在载入素材库…', ''));
+(async function boot() {
+  await reloadLibrary(true);
+  sceneSpec = newSceneSpec(library[0]?.spec);
+  buildEnv();
+  updateCrumbs();
+  enterScene();
+  updateEmpty();
+})();
