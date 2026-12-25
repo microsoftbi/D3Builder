@@ -4,8 +4,58 @@ const path = require('path');
 const fs = require('fs/promises');
 
 let win = null;
+let rendererDirty = false;   // 当前设计是否有未保存修改（由渲染进程同步）
+let forceClose = false;      // 确认退出时跳过未保存提示
+let closePromptOpen = false;
+let quitRequested = false;
+
+/* ---------------- 最近项目记录 ---------------- */
+const MAX_RECENT = 12;
+function recentFile() {
+  return path.join(app.getPath('userData'), 'recent-projects.json');
+}
+async function readRecentRaw() {
+  try {
+    const raw = JSON.parse(await fs.readFile(recentFile(), 'utf8'));
+    return Array.isArray(raw) ? raw.filter((it) => it && typeof it.path === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+async function writeRecentRaw(list) {
+  const file = recentFile();
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, JSON.stringify(list.slice(0, MAX_RECENT), null, 2), 'utf8');
+}
+async function recordRecent(filePath) {
+  try {
+    const abs = path.resolve(filePath);
+    const list = await readRecentRaw();
+    const next = [{ path: abs, name: path.basename(abs), time: Date.now() }, ...list.filter((it) => path.resolve(it.path) !== abs)];
+    await writeRecentRaw(next);
+  } catch (err) {
+    console.warn('[recent] 记录最近项目失败:', err.message);
+  }
+}
+async function listRecent() {
+  const list = await readRecentRaw();
+  const alive = [];
+  for (const it of list) {
+    try {
+      await fs.access(it.path);
+      alive.push(it);
+    } catch { /* 文件已被移动或删除 */ }
+  }
+  if (alive.length !== list.length) {
+    try { await writeRecentRaw(alive); } catch {}
+  }
+  return alive.sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, MAX_RECENT);
+}
 
 function createWindow() {
+  forceClose = false;
+  rendererDirty = false;
+  closePromptOpen = false;
   win = new BrowserWindow({
     width: 1480,
     height: 920,
@@ -23,6 +73,42 @@ function createWindow() {
     },
   });
   win.loadFile(path.join(__dirname, 'index.html'));
+
+  // 关闭窗口 / 退出应用时：若当前设计未保存，询问是否保存
+  win.on('closed', () => { if (win && win.isDestroyed()) win = null; });
+  win.on('close', async (e) => {
+    if (forceClose || process.env.D3PLAY_SMOKE) return;
+    if (!rendererDirty) return;
+    e.preventDefault();
+    if (closePromptOpen) return;
+    closePromptOpen = true;
+    let res;
+    try {
+      res = await dialog.showMessageBox(win, {
+        type: 'warning',
+        title: 'D3Builder',
+        message: '当前设计尚未保存',
+        detail: '退出前是否保存当前设计？',
+        buttons: ['保存', '不保存', '取消'],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      });
+    } finally {
+      closePromptOpen = false;
+    }
+    if (res.response === 0) {
+      // 由渲染进程执行保存（若为新场景会弹出保存位置对话框），保存成功后通知主进程关闭
+      win?.webContents.send('app:save-and-close');
+    } else if (res.response === 1) {
+      rendererDirty = false;
+      forceClose = true;
+      if (quitRequested) app.quit();
+      else win?.close();
+    } else {
+      quitRequested = false; // 取消退出
+    }
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -111,6 +197,7 @@ function buildMenu() {
       label: '文件',
       submenu: [
         { label: '打开 JSON…', accelerator: 'CmdOrCtrl+O', click: () => win?.webContents.send('menu:open') },
+        { label: '最近项目…', click: () => win?.webContents.send('menu:recent') },
         { label: '保存', accelerator: 'CmdOrCtrl+S', click: () => win?.webContents.send('menu:save') },
         { label: '另存为…', accelerator: 'CmdOrCtrl+Shift+S', click: () => win?.webContents.send('menu:save-as') },
         { type: 'separator' },
@@ -142,6 +229,30 @@ ipcMain.handle('dialog:openScene', async () => {
   if (res.canceled || !res.filePaths[0]) return null;
   const filePath = res.filePaths[0];
   const content = await fs.readFile(filePath, 'utf8');
+  await recordRecent(filePath);
+  return { path: filePath, content };
+});
+
+ipcMain.handle('recent:list', async () => listRecent());
+
+ipcMain.handle('app:setDirty', (_e, v) => { rendererDirty = !!v; return true; });
+ipcMain.handle('app:closeNow', () => {
+  rendererDirty = false;
+  forceClose = true;
+  const w = win;
+  setImmediate(() => {
+    if (quitRequested) app.quit();
+    else w?.close();
+  });
+  return true;
+});
+ipcMain.handle('app:cancelClose', () => { quitRequested = false; return true; });
+
+ipcMain.handle('recent:open', async (_e, target) => {
+  const filePath = String(target || '');
+  if (!filePath) throw new Error('无效的项目路径');
+  const content = await fs.readFile(filePath, 'utf8');
+  await recordRecent(filePath);
   return { path: filePath, content };
 });
 
@@ -157,6 +268,7 @@ ipcMain.handle('dialog:saveScene', async (_e, { content, path: targetPath }) => 
     filePath = res.filePath;
   }
   await fs.writeFile(filePath, content, 'utf8');
+  await recordRecent(filePath);
   return filePath;
 });
 
@@ -195,6 +307,8 @@ ipcMain.handle('library:getAsset', async (_e, file) => {
   const content = await fs.readFile(filePath, 'utf8');
   return { file: base, spec: JSON.parse(content) };
 });
+
+app.on('before-quit', () => { quitRequested = true; });
 
 app.whenReady().then(() => {
   buildMenu();

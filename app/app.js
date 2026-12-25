@@ -9,6 +9,7 @@ const viewport = $('#viewport');
 const propsEl = $('#props');
 const treeEl = $('#tree');
 const libEl = $('#libList');
+let libQuery = '';
 
 /* ============================================================
  * 整体模型的“基本属性”字段定义（唯一支持的对象类型）
@@ -615,10 +616,30 @@ function numInput(value, onChange, { step = 0.01, min, max } = {}) {
   input.step = step;
   if (min != null) input.min = min;
   if (max != null) input.max = max;
-  input.value = Number.isFinite(value) ? String(Math.round(value * 1000) / 1000) : '0';
-  input.addEventListener('input', () => {
-    const v = parseFloat(input.value);
-    if (Number.isFinite(v)) onChange(v);
+  const fmt = (v) => String(Math.round(v * 1000) / 1000);
+  let lastCommitted = Number.isFinite(value) ? value : 0;
+  input.value = fmt(lastCommitted);
+  // 输入过程中不校验、不应用；焦点离开（blur）后再校验并提交
+  const commit = () => {
+    const raw = input.value.trim();
+    const parsed = parseFloat(raw);
+    if (!Number.isFinite(parsed)) {
+      // 非法输入：恢复为上一次有效值
+      input.value = fmt(lastCommitted);
+      return;
+    }
+    let next = parsed;
+    if (min != null && next < min) next = min;
+    if (max != null && next > max) next = max;
+    input.value = fmt(next);
+    if (next !== lastCommitted) {
+      lastCommitted = next;
+      onChange(next);
+    }
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
   });
   return input;
 }
@@ -699,6 +720,7 @@ function showToast(msg) {
 
 function setDirty(v) {
   dirty = v;
+  window.desktop?.setDirty?.(dirty);
   document.title = `${dirty ? '● ' : ''}D3Builder · 3D 属性编辑器`;
   updateCrumbs();
   if (dirty) setStatus('有未保存的修改');
@@ -812,12 +834,20 @@ async function reloadLibrary(silent = false) {
 
 function renderLibrary() {
   libEl.innerHTML = '';
-  $('#libCount').textContent = String(library.length);
+  const q = libQuery.trim().toLowerCase();
+  const filtered = q
+    ? library.filter((a) => String(a.name || '').toLowerCase().includes(q) || String(a.file || '').toLowerCase().includes(q))
+    : library;
+  $('#libCount').textContent = q ? `${filtered.length}/${library.length}` : String(library.length);
   if (library.length === 0) {
     libEl.appendChild(el('div', 'lib-empty', '3DM 目录中没有模型素材。'));
     return;
   }
-  for (const asset of library) {
+  if (filtered.length === 0) {
+    libEl.appendChild(el('div', 'lib-empty', `未找到名称包含「${libQuery.trim()}」的素材。`));
+    return;
+  }
+  for (const asset of filtered) {
     const row = el('div', 'lib-row');
     row.dataset.file = asset.file;
     row.appendChild(el('span', 'lib-icon', '▣'));
@@ -866,22 +896,56 @@ function appendInstance(def) {
   instances.set(def.id, { def, object });
 }
 
+const GROUND_SLAB_TYPES = new Set(['floorSlab', 'grassSlab', 'roadSlab']);
+
+// 当前视野正中央位置：取相机注视点（OrbitControls target）在地面上的投影
+function viewportCenterGroundPoint() {
+  return { x: controls.target.x, z: controls.target.z };
+}
+
+// 若新加入的模型与已有模型重叠，则向右侧依次错开，避免直接堆叠
+function avoidOverlapOnAdd(def) {
+  const ent = instances.get(def.id);
+  if (!ent || GROUND_SLAB_TYPES.has(def.type)) return;
+  const others = [];
+  for (const [id, other] of instances) {
+    if (id === def.id || GROUND_SLAB_TYPES.has(other.def.type)) continue;
+    others.push(new THREE.Box3().setFromObject(other.object));
+  }
+  if (others.length === 0) return;
+  let box = new THREE.Box3().setFromObject(ent.object);
+  const hitAny = () => others.some((b) => box.intersectsBox(b));
+  if (!hitAny()) return;
+  const size = box.getSize(new THREE.Vector3());
+  const step = Math.max(4, size.x + 10);
+  for (let i = 0; i < 60 && hitAny(); i++) {
+    ent.def.transform.position[0] = Math.round((ent.def.transform.position[0] + step) * 1000) / 1000;
+    applyTransform(ent.object, ent.def.transform);
+    box = new THREE.Box3().setFromObject(ent.object);
+  }
+}
+
 function addAssetToScene(asset) {
   const type = assetType(asset);
   const params = clampParams(type, assetParams(asset));
   const idx = sceneSpec.instances.length;
   const suffix = idx === 0 ? '' : ` ${idx + 1}`;
-  const span = params.width != null ? Number(params.width) : (Number(params.baseRadius || params.radius || 20) * 2);
+  // 默认放到当前视野的中间位置（地面 y=0 平面上）
+  const center = viewportCenterGroundPoint();
   const def = {
     id: nextInstanceId(),
     type,
     asset: asset.file,
     name: `${asset.name || '模型'}${suffix}`,
     params,
-    transform: { position: [idx * (span + 14), 0, 0], rotationY: 0 },
+    transform: {
+      position: [Math.round(center.x * 100) / 100, 0, Math.round(center.z * 100) / 100],
+      rotationY: 0,
+    },
   };
   sceneSpec.instances.push(def);
   appendInstance(def);
+  avoidOverlapOnAdd(def);
   select(def.id);
   renderLibrary();
   updateEmpty();
@@ -924,8 +988,58 @@ function rebuildInstance(id) {
   refreshHelper();
 }
 
+const ICON_COPY = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.2" y="5.2" width="7.2" height="7.2" rx="1.2"/><path d="M3.8 10.6h-.4A1.2 1.2 0 0 1 2.2 9.4V3.6a1.2 1.2 0 0 1 1.2-1.2h5.8a1.2 1.2 0 0 1 1.2 1.2v.4"/></svg>';
 const ICON_LOCK_CLOSED = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.4"/><path d="M5.4 7.2V5a2.6 2.6 0 0 1 5.2 0v2.2"/></svg>';
 const ICON_LOCK_OPEN = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.4"/><path d="M5.4 7.2V5a2.6 2.6 0 0 1 4.9-1.2"/></svg>';
+
+function duplicateInstance(id) {
+  const ent = instances.get(id);
+  if (!ent) return;
+  const def = ent.def;
+  const pos = def.transform?.position || [0, 0, 0];
+  // 按模型当前实际宽度在其右侧留出 12 m 间隙，生成一个一模一样的新元素
+  let sizeX = 10;
+  try {
+    const box = new THREE.Box3().setFromObject(ent.object);
+    const size = box.getSize(new THREE.Vector3());
+    if (Number.isFinite(size.x) && size.x > 0) sizeX = size.x;
+  } catch {}
+  const names = new Set(sceneSpec.instances.map((it) => it.name));
+  const base = (def.name || '模型').replace(/\s*副本(?:\s*\d+)?$/, '');
+  let candidate = `${base} 副本`;
+  let n = 2;
+  while (names.has(candidate)) { candidate = `${base} 副本 ${n}`; n += 1; }
+  const step = Math.max(2, sizeX + 12);
+  let offset = step;
+  const occupied = (x, z) => sceneSpec.instances.some((it) => {
+    const p = it.transform?.position || [0, 0, 0];
+    return Math.abs((p[0] || 0) - x) < 0.5 && Math.abs((p[2] || 0) - z) < 0.5;
+  });
+  while (occupied((pos[0] || 0) + offset, pos[2] || 0)) offset += step;
+  const nextDef = {
+    id: nextInstanceId(),
+    type: def.type,
+    asset: def.asset,
+    locked: false,
+    name: candidate,
+    params: clone(def.params || {}),
+    transform: {
+      position: [
+        Math.round(((pos[0] || 0) + offset) * 1000) / 1000,
+        pos[1] || 0,
+        pos[2] || 0,
+      ],
+      rotationY: def.transform?.rotationY || 0,
+    },
+  };
+  sceneSpec.instances.push(nextDef);
+  appendInstance(nextDef);
+  select(nextDef.id);
+  updateEmpty();
+  markDirty();
+  updateCrumbs();
+  setStatus(`已复制「${def.name}」为「${candidate}」`);
+}
 
 function toggleLock(id) {
   const ent = instances.get(id);
@@ -942,7 +1056,7 @@ function renderSceneList() {
   const list = sceneSpec?.instances || [];
   $('#objCount').textContent = String(list.length);
   if (list.length === 0) {
-    treeEl.appendChild(el('div', 'lib-empty', '场景中暂无对象，请从上方素材库加入模型。'));
+    treeEl.appendChild(el('div', 'lib-empty', '场景中暂无对象，请从左侧素材库加入模型。'));
     return;
   }
   for (const def of list) {
@@ -951,6 +1065,11 @@ function renderSceneList() {
     row.appendChild(el('span', 'tree-glyph', '▣'));
     row.appendChild(el('span', 'tree-label', def.name || def.id));
     row.appendChild(el('span', 'entity-sub', def.asset ? def.asset.replace(/\.json$/i, '') : '内嵌'));
+    const copy = el('button', 'inst-copy');
+    copy.title = '复制元素（在旁边创建副本）';
+    copy.innerHTML = ICON_COPY;
+    copy.addEventListener('click', (e) => { e.stopPropagation(); duplicateInstance(def.id); });
+    row.appendChild(copy);
     const lock = el('button', 'inst-lock' + (def.locked ? ' locked' : ''));
     lock.title = def.locked ? '解除锁定' : '锁定（锁定后属性不可修改）';
     lock.innerHTML = def.locked ? ICON_LOCK_CLOSED : ICON_LOCK_OPEN;
@@ -1395,6 +1514,10 @@ function renderProps() {
     markDirty();
   }, def.id)));
   s1.appendChild(field('对象类型', Object.assign(el('span', 'ro'), { textContent: `${tdef.typeName} (${def.type})` })));
+  const copyBtn = el('button', 'btn prop-copy-btn', '复制元素');
+  copyBtn.title = '在旁边复制一个一模一样的元素';
+  copyBtn.addEventListener('click', () => duplicateInstance(def.id));
+  s1.appendChild(copyBtn);
   propsEl.appendChild(s1);
 
   const s2 = section('位置与朝向', 'position · rotation');
@@ -1441,6 +1564,83 @@ function renderProps() {
 /* ============================================================
  * 文件操作（建模场景 JSON）
  * ============================================================ */
+/* ---------------- 最近项目弹窗 ---------------- */
+function formatRecentTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (d.toDateString() === now.toDateString()) return `今天 ${hm}`;
+  const md = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hm}`;
+  return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}-${md}`;
+}
+
+function closeRecentModal() {
+  document.getElementById('recentBackdrop')?.classList.add('hidden');
+}
+
+function renderRecentItems(items) {
+  const listEl = document.getElementById('recentList');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  if (!items.length) {
+    const empty = el('div', 'recent-empty');
+    empty.innerHTML = '暂无最近项目<small>打开或保存场景后，会出现在这里</small>';
+    listEl.appendChild(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = el('button', 'recent-item');
+    row.type = 'button';
+    row.dataset.path = item.path;
+    row.title = item.path;
+    row.appendChild(el('span', 'recent-icon', '▣'));
+    const main = el('span', 'recent-main');
+    main.appendChild(el('span', 'recent-name', item.name || item.path.split('/').pop()));
+    main.appendChild(el('span', 'recent-path', item.path));
+    row.appendChild(main);
+    row.appendChild(el('span', 'recent-time', formatRecentTime(item.time)));
+    row.addEventListener('click', () => openRecentPath(item.path));
+    listEl.appendChild(row);
+  }
+}
+
+async function refreshRecentList() {
+  const listEl = document.getElementById('recentList');
+  if (!listEl) return;
+  try {
+    const items = await window.desktop.listRecent();
+    renderRecentItems(items || []);
+  } catch (err) {
+    listEl.innerHTML = `<div class="recent-empty">读取最近项目失败：${err.message}</div>`;
+  }
+}
+
+async function openRecentModal() {
+  const backdrop = document.getElementById('recentBackdrop');
+  const listEl = document.getElementById('recentList');
+  if (!backdrop || !listEl) return;
+  backdrop.classList.remove('hidden');
+  listEl.innerHTML = '<div class="recent-empty">正在读取最近项目…</div>';
+  await refreshRecentList();
+}
+
+async function openRecentPath(targetPath) {
+  if (dirty && !confirm('当前场景修改尚未保存，确定要打开该最近项目吗？')) return;
+  try {
+    const res = await window.desktop.openRecent(targetPath);
+    if (!res) return;
+    if (importScene(res.content, res.path)) {
+      closeRecentModal();
+      setStatus(`已打开最近项目：${res.path}`);
+    }
+  } catch (err) {
+    setStatus(`打开失败：${err.message}`);
+    alert(`打开最近项目失败：\n${err.message}`);
+  }
+}
+
 async function openFile() {
   if (dirty && !confirm('当前场景修改尚未保存，确定要打开其他 JSON 吗？')) return;
   try {
@@ -1454,25 +1654,80 @@ async function openFile() {
 }
 
 async function saveFile(asNew = false) {
-  if (!sceneSpec) return;
+  if (!sceneSpec) return false;
   const content = JSON.stringify(sceneSpec, null, 2);
   try {
     const saved = await window.desktop.saveScene(content, asNew ? null : filePath);
-    if (!saved) return;
+    if (!saved) return false;
     filePath = saved;
     setDirty(false);
     updateCrumbs();
     setStatus(`已保存建模场景：${saved}`);
     showToast(`保存成功：${saved.split('/').pop()}`);
+    return true;
   } catch (err) {
     setStatus(`保存失败：${err.message}`);
     alert(`保存失败：\n${err.message}`);
+    return false;
   }
 }
 
 /* ============================================================
  * 事件绑定
  * ============================================================ */
+/* 素材库名称搜索 */
+(function initLibrarySearch() {
+  const input = $('#libSearch');
+  const clearBtn = $('#libSearchClear');
+  if (!input || !clearBtn) return;
+  const apply = () => {
+    libQuery = input.value || '';
+    clearBtn.classList.toggle('hidden', !input.value);
+    renderLibrary();
+  };
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      input.value = '';
+      apply();
+    }
+  });
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    apply();
+    input.focus();
+  });
+})();
+
+/* 左侧两列折叠 / 展开 */
+function setPanelCollapsed(panel, collapsed) {
+  if (!panel) return;
+  panel.classList.toggle('collapsed', !!collapsed);
+  const btn = panel.querySelector('.collapse-btn');
+  if (btn) {
+    const label = panel.id === 'panelLibrary' ? '素材库' : '场景对象';
+    btn.title = collapsed ? `展开${label}` : `折叠${label}`;
+  }
+}
+document.querySelectorAll('.panel.collapsible').forEach((panel) => {
+  const btn = panel.querySelector('.collapse-btn');
+  btn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setPanelCollapsed(panel, !panel.classList.contains('collapsed'));
+  });
+  panel.querySelector('.panel-head')?.addEventListener('click', () => {
+    if (panel.classList.contains('collapsed')) setPanelCollapsed(panel, false);
+  });
+});
+$('#btnRecent').addEventListener('click', openRecentModal);
+$('#recentClose').addEventListener('click', closeRecentModal);
+document.getElementById('recentBackdrop').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeRecentModal();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeRecentModal();
+});
 $('#btnOpen').addEventListener('click', openFile);
 $('#btnSave').addEventListener('click', () => saveFile(false));
 $('#btnSaveAs').addEventListener('click', () => saveFile(true));
@@ -1481,10 +1736,16 @@ $('#btnReload').addEventListener('click', () => reloadLibrary(false));
 
 if (window.desktop) {
   window.desktop.onMenu('menu:open', openFile);
+  window.desktop.onMenu('menu:recent', openRecentModal);
   window.desktop.onMenu('menu:save', () => saveFile(false));
   window.desktop.onMenu('menu:save-as', () => saveFile(true));
   window.desktop.onMenu('menu:reload-library', () => reloadLibrary(false));
   window.desktop.onMenu('menu:reset-view', resetView);
+  window.desktop.onMenu('app:save-and-close', async () => {
+    const ok = await saveFile(false);
+    if (ok) await window.desktop.closeNow();
+    else await window.desktop.cancelClose?.();
+  });
 }
 
 /* ============================================================
@@ -1512,7 +1773,7 @@ renderer.setAnimationLoop(() => {
 window.__app = {
   getState: () => ({
     library: library.map((a) => ({ file: a.file, name: a.name })),
-    instances: (sceneSpec?.instances || []).map((i) => ({ id: i.id, name: i.name, params: i.params })),
+    instances: (sceneSpec?.instances || []).map((i) => ({ id: i.id, name: i.name, params: i.params, transform: i.transform })),
     selected: selectedInstanceId,
   }),
   addAsset: (file) => { const a = library.find((x) => x.file === file); if (a) addAssetToScene(a); },
