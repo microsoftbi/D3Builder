@@ -24,13 +24,17 @@ echo "==> 3/5 写入应用代码与素材"
 RES="$APP/Contents/Resources/app"
 mkdir -p "$RES/3DM" "$RES/node_modules/three/build" \
          "$RES/node_modules/three/examples/jsm/controls" \
-         "$RES/node_modules/three/examples/jsm/objects"
+         "$RES/node_modules/three/examples/jsm/objects" \
+         "$RES/node_modules/three/examples/jsm/loaders" \
+         "$RES/node_modules/three/examples/jsm/utils"
 cp -R app "$RES/app"
 find "$RES" -name ".DS_Store" -delete
 cp 3DM/*.json "$RES/3DM/"
 cp node_modules/three/build/three.module.js "$RES/node_modules/three/build/three.module.js"
 cp node_modules/three/examples/jsm/controls/OrbitControls.js "$RES/node_modules/three/examples/jsm/controls/OrbitControls.js"
 cp node_modules/three/examples/jsm/objects/Reflector.js "$RES/node_modules/three/examples/jsm/objects/Reflector.js"
+cp node_modules/three/examples/jsm/loaders/GLTFLoader.js "$RES/node_modules/three/examples/jsm/loaders/GLTFLoader.js"
+cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js "$RES/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"
 cp node_modules/three/package.json "$RES/node_modules/three/package.json"
 cat > "$RES/package.json" <<'JSON'
 {

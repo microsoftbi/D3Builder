@@ -1,8 +1,9 @@
 // 渲染进程：素材库（3DM）+ 建模场景 + 3D 视口 + 基本属性面板
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './kernel/models.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow, buildTurbineHall } from './kernel/models.js';
 import { setupEnvironment, applyTransform, disposeObject, DEG } from './kernel/build.js';
+import { preloadPlantModels } from './kernel/plantModels.js';
 
 const $ = (s) => document.querySelector(s);
 const viewport = $('#viewport');
@@ -263,7 +264,7 @@ const MODEL_TYPES = {
       { key: 'bodyColor', label: '塔身颜色' },
       { key: 'accentColor', label: '环梁/烟道颜色' },
     ],
-    note: '整体脱硫吸收塔模型：圆柱塔身、顶部环梁、检修平台环、侧向进口烟道与爬梯按参数一次性重建。',
+    note: '整体脱硫吸收塔模型：圆柱塔身、顶部环梁、检修平台环与爬梯按参数一次性重建。',
   },
   flueGasUnit: {
     label: '烟气净化区',
@@ -454,7 +455,8 @@ const MODEL_TYPES = {
       { key: 'wallColor', label: '墙面颜色' },
       { key: 'accentColor', label: '饰带颜色' },
     ],
-    note: '整体锅炉房模型：总高度 = 层高 × 层数（层高默认 5，最大 15）。修改宽、长、层高、层数或颜色后，带窗带的金属板立面、蓝色檐口饰带、平屋顶与卷帘门按整体参数一次性重建；屋顶为纯平屋面，无其它附属物。',
+    cutaway: true,
+    note: '整体锅炉房模型：总高度 = 层高 × 层数（层高默认 5，最大 15）。修改宽、长、层高、层数或颜色后，带窗带的金属板立面、蓝色檐口饰带、平屋顶与卷帘门按整体参数一次性重建；支持剖视查看内部锅炉本体、汽包、省煤器与空预器等设备。',
   },
   coalShed: {
     label: '干煤棚',
@@ -494,6 +496,22 @@ const MODEL_TYPES = {
     colors: TOWER_COLORS,
     note: '对整体冷却塔模型进行属性编辑：修改高度、底部/喉部/顶部半径或颜色后，塔筒、环梁、进风斜柱与集水池按整体参数一次性重建。',
   },
+  turbineHall: {
+    label: '汽轮机房',
+    typeName: '汽轮机房',
+    build: (params) => buildTurbineHall(params),
+    dims: [
+      { key: 'width', label: '长度 X (m)', short: '长', min: 97, max: 581, step: 1, auto: true },
+      { key: 'depth', label: '宽度 Z (m)', short: '宽', min: 10, max: 300, step: 1 },
+      { key: 'height', label: '高度 Y (m)', short: '高', min: 10, max: 200, step: 1 },
+    ],
+    counts: [
+      { key: 'turbineCount', label: '汽轮机组数量 (台)', short: '机组', min: 1, max: 6, step: 1, integer: true },
+    ],
+    colors: [],
+    cutaway: true,
+    note: '高精度汽轮机房模型：外维护结构（墙面板、屋面、玻璃幕墙）＋内部钢屋架、汽轮发电机组与双梁桥式起重机；可设置汽轮机组数量，机房长度会按 96.8 m/台 自动调整，并支持剖视查看内部设备。',
+  },
 };
 
 function modelDef(type) {
@@ -508,10 +526,18 @@ function buildModel(type, params) {
 function clampParams(type, params) {
   const tdef = modelDef(type);
   const out = { ...params };
-  for (const d of tdef.dims) {
+  for (const d of [...tdef.dims, ...(tdef.counts || [])]) {
     if (out[d.key] == null) continue;
     const v = Number(out[d.key]);
-    if (Number.isFinite(v)) out[d.key] = Math.min(d.max, Math.max(d.min, v));
+    if (Number.isFinite(v)) {
+      const clamped = Math.min(d.max, Math.max(d.min, v));
+      out[d.key] = d.integer ? Math.round(clamped) : clamped;
+    }
+  }
+  if (type === 'turbineHall') {
+    const n = Math.min(6, Math.max(1, Math.round(Number(out.turbineCount ?? 2))));
+    out.turbineCount = n;
+    out.width = Math.round(96.8 * n * 10) / 10;
   }
   return out;
 }
@@ -1439,12 +1465,18 @@ function selectedEntry() {
 }
 
 function dimDef(type, key) {
-  return modelDef(type).dims.find((d) => d.key === key);
+  const tdef = modelDef(type);
+  return tdef.dims.find((d) => d.key === key) || (tdef.counts || []).find((d) => d.key === key);
 }
 
 function dimHintHTML(def) {
   const p = def?.params || {};
   const tdef = modelDef(def?.type);
+  if (def?.type === 'turbineHall') {
+    const n = Math.min(6, Math.max(1, Math.round(Number(p.turbineCount ?? 2))));
+    const len = Math.round(96.8 * n * 10) / 10;
+    return `当前：<b>${n}</b> 台机组，机房长 <b>${len}</b> m × 宽 <b>${p.depth}</b> m × 高 <b>${p.height}</b> m`;
+  }
   return '当前：' + tdef.dims.slice(0, 4).map((d) => `${d.short} <b>${p[d.key]}</b> m`).join(' × ');
 }
 
@@ -1458,12 +1490,17 @@ function updateParam(id, key, value) {
   if (!ent || ent.def.locked) return;
   const pd = dimDef(ent.def.type, key);
   if (!pd) return;
-  const clamped = Math.min(pd.max, Math.max(pd.min, value));
+  let clamped = Math.min(pd.max, Math.max(pd.min, value));
+  if (pd.integer) clamped = Math.round(clamped);
   if (ent.def.params[key] === clamped) return;
   ent.def.params[key] = clamped;
+  if (ent.def.type === 'turbineHall' && key === 'turbineCount') {
+    ent.def.params.width = Math.round(96.8 * clamped * 10) / 10;
+  }
   rebuildInstance(id);
   updateDimHint(ent.def);
   markDirty();
+  if (key === 'turbineCount') renderProps();
 }
 
 function updateColor(id, key, value) {
@@ -1473,6 +1510,17 @@ function updateColor(id, key, value) {
   ent.def.params[key] = value;
   rebuildInstance(id);
   markDirty();
+}
+
+function updateCutaway(id, on) {
+  const ent = instances.get(id);
+  if (!ent || ent.def.locked) return;
+  if (!!ent.def.params.cutaway === !!on) return;
+  ent.def.params.cutaway = !!on;
+  rebuildInstance(id);
+  renderProps();
+  markDirty();
+  setStatus(on ? '已开启剖视：外墙与屋面半透明，显示内部设备' : '已关闭剖视：恢复完整外墙与屋面');
 }
 
 function updateTransform(id, patch) {
@@ -1531,12 +1579,25 @@ function renderProps() {
   posInputs = [...s2.querySelectorAll('.vec-row input')].slice(0, 3);
 
   const s3 = section('模型尺寸', tdef.label);
+  for (const c of (tdef.counts || [])) {
+    const input = numInput(def.params[c.key] ?? 2, (v) => {
+      const clamped = Math.min(c.max, Math.max(c.min, v));
+      const rounded = c.integer ? Math.round(clamped) : clamped;
+      if (rounded !== v) input.value = String(rounded);
+      updateParam(def.id, c.key, rounded);
+    }, { step: c.step, min: c.min, max: c.max });
+    s3.appendChild(field(c.label, input));
+  }
   for (const d of tdef.dims) {
     const input = numInput(def.params[d.key] ?? 0, (v) => {
       const clamped = Math.min(d.max, Math.max(d.min, v));
       if (clamped !== v) input.value = String(clamped);
       updateParam(def.id, d.key, clamped);
     }, { step: d.step, min: d.min, max: d.max });
+    if (d.auto) {
+      input.disabled = true;
+      input.title = '随机组数量自动调整';
+    }
     s3.appendChild(field(d.label, input));
   }
   const hint = el('div', 'mat-note');
@@ -1545,11 +1606,23 @@ function renderProps() {
   s3.appendChild(hint);
   propsEl.appendChild(s3);
 
-  const s4 = section('外观', 'color');
-  for (const c of tdef.colors) {
-    s4.appendChild(colorField(c.label, def.params[c.key], (v) => updateColor(def.id, c.key, v)));
+  if (tdef.cutaway) {
+    const sCut = section('剖视', 'cutaway');
+    const on = !!def.params.cutaway;
+    const btn = el('button', 'btn prop-copy-btn' + (on ? ' primary' : ''), on ? '退出剖视（恢复外墙与屋面）' : '开启剖视（透视外墙，查看内部设备）');
+    btn.title = '剖视模式下外维护结构变为半透明，可查看内部汽轮发电机组与桥式起重机';
+    btn.addEventListener('click', () => updateCutaway(def.id, !on));
+    sCut.appendChild(btn);
+    propsEl.appendChild(sCut);
   }
-  propsEl.appendChild(s4);
+
+  if (tdef.colors && tdef.colors.length) {
+    const s4 = section('外观', 'color');
+    for (const c of tdef.colors) {
+      s4.appendChild(colorField(c.label, def.params[c.key], (v) => updateColor(def.id, c.key, v)));
+    }
+    propsEl.appendChild(s4);
+  }
 
   const note = el('div', 'prop-note');
   note.textContent = tdef.note;
@@ -1790,6 +1863,7 @@ window.__app = {
 resize();
 propsEl.appendChild(placeholderEl('正在载入素材库…', ''));
 (async function boot() {
+  await preloadPlantModels();
   await reloadLibrary(true);
   sceneSpec = newSceneSpec(library[0]?.spec);
   buildEnv();

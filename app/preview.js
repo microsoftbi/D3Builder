@@ -1,8 +1,9 @@
 // 素材预览小窗：读取 3DM/<file> 并单独渲染模型（只读，可旋转缩放）
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow } from './kernel/models.js';
+import { buildFactoryModel, buildCoolingTower, buildFloorSlab, buildCoalDome, buildGrassSlab, buildCoalShed, buildBoilerHouse, buildOfficeBuilding, buildOfficeBlock, buildChimney, buildAbsorberTower, buildFlueGasUnit, buildMainPowerHouse, buildConveyorGallery, buildTransferStation, buildSubstation, buildHeatingStation, buildPipeRack, buildAirCooledIsland, buildAshSilo, buildWaterTreatment, buildFireWaterPool, buildOilTankArea, buildAmmoniaArea, buildPerimeterWall, buildGateHouse, buildRoadSlab, buildWeighBridge, buildCoalTruck, buildWorkshop, buildTreeRow, buildTurbineHall } from './kernel/models.js';
 import { setupEnvironment } from './kernel/build.js';
+import { preloadPlantModels } from './kernel/plantModels.js';
 
 const BUILDERS = {
   factoryModel: buildFactoryModel,
@@ -36,6 +37,7 @@ const BUILDERS = {
   coalTruck: buildCoalTruck,
   workshop: buildWorkshop,
   treeRow: buildTreeRow,
+  turbineHall: buildTurbineHall,
 };
 const DEFAULT_CAMERA = {
   fov: 26, near: 0.5, far: 600,
@@ -99,6 +101,7 @@ function showError(msg) {
 (async function boot() {
   resize();
   try {
+    await preloadPlantModels();
     const { spec } = await window.desktop.getAsset(file);
     const list = Array.isArray(spec.objects) ? spec.objects : [];
     const obj = list.find((o) => BUILDERS[o.type]);

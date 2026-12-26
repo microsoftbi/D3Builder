@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('desktop', {
   listLibrary: () => ipcRenderer.invoke('library:list'),
   openPreview: (file) => ipcRenderer.invoke('preview:open', file),
   getAsset: (file) => ipcRenderer.invoke('library:getAsset', file),
+  getPlantModel: (name) => ipcRenderer.invoke('plant:read', name),
   onMenu: (channel, handler) => {
     const allowed = ['menu:open', 'menu:recent', 'menu:save', 'menu:save-as', 'menu:reload-library', 'menu:reset-view', 'app:save-and-close'];
     if (!allowed.includes(channel)) return;

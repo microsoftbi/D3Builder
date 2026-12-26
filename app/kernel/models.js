@@ -1,6 +1,7 @@
 // 参数化模型库：根据“基本属性”参数（长/宽/高/位置等）生成 three.js 对象
 import * as THREE from 'three';
 import { std, texMat, addEdges, bx, extrudeShape } from './build.js';
+import { buildPlantModel } from './plantModels.js';
 
 // 本地封装：edges 传 undefined 用默认边线，传 null 不加边线，传对象自定义
 function B(parent, w, h, d, m, x, y, z, edges, extra = {}) {
@@ -405,6 +406,8 @@ export function buildFactoryModel(params = {}) {
  * 原点 = 塔底中心（水池底面 y = 0）
  * ============================================================ */
 export function buildCoolingTower(params = {}) {
+  const baked = buildPlantModel('coolingTower', params);
+  if (baked) return baked;
   const H = Math.max(10, params.height ?? 55);
   const Rb = Math.max(4, params.baseRadius ?? 22);
   const Rt = Math.max(2, params.throatRadius ?? 11);
@@ -787,11 +790,13 @@ export function buildCoalShed(params = {}) {
  * 原点 = 建筑前左角在地面的投影中心（实际以底中心为原点，y: 0 → height）
  * ============================================================ */
 export function buildBoilerHouse(params = {}) {
+  const baked = buildPlantModel('boilerHouse', params);
+  if (baked) return baked;
   const W = Math.max(8, params.width ?? 36);
   const L = Math.max(8, params.depth ?? 24);
   // 层高（默认 5，最大 15）× 层数 = 总高度；兼容旧数据仅有 height 的情况
   const floorHeight = Math.min(15, Math.max(2, params.floorHeight ?? 5));
-  const floors = Math.min(20, Math.max(1, Math.round(params.floors ?? (params.height ? params.height / 5 : 4))));
+  const floors = Math.min(20, Math.max(1, Math.round(params.floors ?? (params.height ? params.height / 5 : 10))));
   const H = floors * floorHeight;
   const wallColor = params.wallColor ?? '#e6e8ea';
   const accentColor = params.accentColor ?? '#2c5fa5';
@@ -880,6 +885,8 @@ export function buildBoilerHouse(params = {}) {
  * 原点 = 办公楼底中心，地面 y = 0
  * ============================================================ */
 export function buildOfficeBuilding(params = {}) {
+  const baked = buildPlantModel('officeBuilding', params);
+  if (baked) return baked;
   const W = Math.max(10, params.width ?? 40);
   const L = Math.max(10, params.depth ?? 26);
   const floorHeight = Math.min(15, Math.max(3, params.floorHeight ?? 4.5));
@@ -1144,6 +1151,8 @@ export function buildOfficeBlock(params = {}) {
  * 原点 = 烟囱底中心，地面 y = 0
  * ============================================================ */
 export function buildChimney(params = {}) {
+  const baked = buildPlantModel('chimney', params);
+  if (baked) return baked;
   const H = Math.min(600, Math.max(20, params.height ?? 180));
   const r0 = Math.min(60, Math.max(2, params.baseRadius ?? 9));
   const r1 = Math.min(30, Math.max(1, params.topRadius ?? 3.2));
@@ -1195,6 +1204,8 @@ export function buildChimney(params = {}) {
  * params: { diameter, height(Y), bodyColor, accentColor }
  * ============================================================ */
 export function buildAbsorberTower(params = {}) {
+  const baked = buildPlantModel('absorberTower', params);
+  if (baked) return baked;
   const D = Math.min(60, Math.max(4, params.diameter ?? 14));
   const H = Math.min(120, Math.max(10, params.height ?? 38));
   const bodyColor = params.bodyColor ?? '#dfe2e4';
@@ -1254,6 +1265,8 @@ export function buildAbsorberTower(params = {}) {
  * params: { width(X), depth(Z), height(Y), bodyColor, accentColor }
  * ============================================================ */
 export function buildFlueGasUnit(params = {}) {
+  const baked = buildPlantModel('flueGasUnit', params);
+  if (baked) return baked;
   const W = Math.min(200, Math.max(10, params.width ?? 36));
   const D = Math.min(120, Math.max(8, params.depth ?? 18));
   const H = Math.min(60, Math.max(6, params.height ?? 16));
@@ -1319,6 +1332,8 @@ export function buildFlueGasUnit(params = {}) {
  * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
  * ============================================================ */
 export function buildMainPowerHouse(params = {}) {
+  const baked = buildPlantModel('mainPowerHouse', params);
+  if (baked) return baked;
   const W = Math.min(300, Math.max(15, params.width ?? 70));
   const D = Math.min(200, Math.max(10, params.depth ?? 40));
   const H = Math.min(200, Math.max(12, params.height ?? 48));
@@ -1384,6 +1399,8 @@ export function buildMainPowerHouse(params = {}) {
  * 原点 = 栈桥水平投影中心地面
  * ============================================================ */
 export function buildConveyorGallery(params = {}) {
+  const baked = buildPlantModel('conveyorGallery', params);
+  if (baked) return baked;
   const L = Math.min(500, Math.max(10, params.length ?? 80));
   const rise = Math.min(120, Math.max(0, params.riseHeight ?? 28));
   const gw = Math.min(12, Math.max(2, params.galleryWidth ?? 5));
@@ -1450,6 +1467,8 @@ export function buildConveyorGallery(params = {}) {
  * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
  * ============================================================ */
 export function buildTransferStation(params = {}) {
+  const baked = buildPlantModel('transferStation', params);
+  if (baked) return baked;
   const W = Math.min(60, Math.max(4, params.width ?? 10));
   const D = Math.min(60, Math.max(4, params.depth ?? 10));
   const H = Math.min(80, Math.max(6, params.height ?? 22));
@@ -1506,6 +1525,8 @@ export function buildTransferStation(params = {}) {
  * params: { width(X), depth(Z), height(构架高度 Y), equipmentColor, frameColor }
  * ============================================================ */
 export function buildSubstation(params = {}) {
+  const baked = buildPlantModel('substation', params);
+  if (baked) return baked;
   const W = Math.min(200, Math.max(15, params.width ?? 60));
   const D = Math.min(150, Math.max(10, params.depth ?? 40));
   const H = Math.min(40, Math.max(6, params.height ?? 16));
@@ -1841,6 +1862,8 @@ export function buildAirCooledIsland(params = {}) {
  * params: { diameter, height(Y), bodyColor, accentColor }
  * ============================================================ */
 export function buildAshSilo(params = {}) {
+  const baked = buildPlantModel('ashSilo', params);
+  if (baked) return baked;
   const D = Math.min(30, Math.max(3, params.diameter ?? 8));
   const H = Math.min(80, Math.max(6, params.height ?? 24));
   const bodyColor = params.bodyColor ?? '#d8dadd';
@@ -1908,6 +1931,8 @@ export function buildAshSilo(params = {}) {
  * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
  * ============================================================ */
 export function buildWaterTreatment(params = {}) {
+  const baked = buildPlantModel('waterTreatment', params);
+  if (baked) return baked;
   const W = Math.min(200, Math.max(10, params.width ?? 42));
   const D = Math.min(120, Math.max(8, params.depth ?? 26));
   const H = Math.min(50, Math.max(5, params.height ?? 12));
@@ -2070,6 +2095,8 @@ export function buildFireWaterPool(params = {}) {
  * params: { width(X), depth(Z), tankDiameter, tankHeight(Y), tanks, tankColor, accentColor }
  * ============================================================ */
 export function buildOilTankArea(params = {}) {
+  const baked = buildPlantModel('oilTankArea', params);
+  if (baked) return baked;
   const W = Math.min(150, Math.max(10, params.width ?? 24));
   const L = Math.min(100, Math.max(8, params.depth ?? 16));
   const D = Math.min(20, Math.max(2, params.tankDiameter ?? 6));
@@ -2293,6 +2320,8 @@ export function buildPerimeterWall(params = {}) {
  * params: { width(X 总宽), depth(Z), height(门卫室高 Y), wallColor, accentColor }
  * ============================================================ */
 export function buildGateHouse(params = {}) {
+  const baked = buildPlantModel('gateHouse', params);
+  if (baked) return baked;
   const W = Math.min(80, Math.max(6, params.width ?? 16));
   const D = Math.min(40, Math.max(4, params.depth ?? 8));
   const H = Math.min(12, Math.max(2.5, params.height ?? 4));
@@ -2572,6 +2601,8 @@ export function buildCoalTruck(params = {}) {
  * params: { width(X), depth(Z), height(Y), wallColor, accentColor }
  * ============================================================ */
 export function buildWorkshop(params = {}) {
+  const baked = buildPlantModel('workshop', params);
+  if (baked) return baked;
   const W = Math.min(200, Math.max(8, params.width ?? 30));
   const D = Math.min(120, Math.max(6, params.depth ?? 18));
   const H = Math.min(30, Math.max(4, params.height ?? 8));
@@ -2672,4 +2703,15 @@ export function buildTreeRow(params = {}) {
     g.add(crown2);
   }
   return g;
+}
+
+/* ============================================================
+ * 汽轮机房（高精度整体模型）：外维护 + 钢架 + 两台汽轮发电机组 + 桥式起重机
+ * params: { width(X 长度), depth(Z 宽度), height(Y), cutaway }
+ * 支持剖视：外维护半透明，查看内部设备
+ * ============================================================ */
+export function buildTurbineHall(params = {}) {
+  const baked = buildPlantModel('turbineHall', params);
+  if (baked) return baked;
+  return buildMainPowerHouse(params);
 }

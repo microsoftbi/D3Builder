@@ -153,10 +153,12 @@ export function setupEnvironment(spec, scene) {
 /* ---------------- 释放 ---------------- */
 export function disposeObject(root) {
   root.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
+    if (o.geometry && !o.geometry.userData?.sharedAsset) o.geometry.dispose();
     if (o.material) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach((m) => m && m.dispose && m.dispose());
+      mats.forEach((m) => {
+        if (m && m.dispose && !m.userData?.sharedAsset) m.dispose();
+      });
     }
   });
 }

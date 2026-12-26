@@ -108,7 +108,7 @@
         "width": 36,
         "depth": 24,
         "floorHeight": 5,
-        "floors": 4,
+        "floors": 10,
         "wallColor": "#e6e8ea",
         "accentColor": "#2c5fa5"
       },

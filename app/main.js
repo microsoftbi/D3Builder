@@ -301,6 +301,14 @@ ipcMain.handle('preview:open', (_e, file) => {
   return true;
 });
 
+// 烘焙电厂模型（GLB）读取：app/assets/plant/<type>.glb
+ipcMain.handle('plant:read', async (_e, name) => {
+  const base = path.basename(String(name || '')).replace(/\.glb$/i, '');
+  if (!/^[A-Za-z0-9_-]+$/.test(base)) throw new Error('无效的模型名称');
+  const filePath = path.join(__dirname, 'assets', 'plant', `${base}.glb`);
+  return fs.readFile(filePath);
+});
+
 ipcMain.handle('library:getAsset', async (_e, file) => {
   const base = path.basename(String(file || ''));
   const filePath = path.join(__dirname, '..', '3DM', base);
